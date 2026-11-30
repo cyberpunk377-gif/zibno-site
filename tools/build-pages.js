@@ -47,19 +47,37 @@ const catOf = (game) => CATEGORIES.find((c) => c.game === game);
 const NAV = [['Home', '/'], ['Guides', '/guides/'], ...CATEGORIES.map((c) => [c.game, `/guides/${c.slug}.html`]), ['Videos', '/#videos'], ['About', '/about.html'], ['Contact', '/contact.html']];
 
 // path: the page's URL path (for canonical / og:url); image: share image path; ld: structured data objects
-const ICON_MOON = '<svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>';
-const ICON_SUN = '<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>';
-// the stored light/dark choice is applied before the stylesheet paints, so a dark-mode reader never sees a white flash
-const THEME_BOOT = "document.documentElement.className = 'js'; try { var t = localStorage.getItem('zibno-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}";
+// the site is one dark "game world" theme now, so the boot script only marks that JavaScript is on
+const THEME_BOOT = "document.documentElement.className = 'js';";
+
+// ---------------------------------------------------------------- the 2.5D world behind every page
+// Fixed layers (stars, two skyline silhouettes, a perspective grid floor) that src/world.js slides at
+// different speeds as you scroll and move the mouse. Plain SVG in the HTML, so it costs no requests.
+const skyline = (seed, { minH, maxH, wins, cls }) => {
+  let s = seed;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const W = 1600, H = 340;
+  let x = -10, towers = '', lights = '';
+  while (x < W) {
+    const w = 34 + rnd() * 74, h = minH + rnd() * (maxH - minH), top = H - h;
+    towers += `<rect x="${x | 0}" y="${top | 0}" width="${w | 0}" height="${Math.ceil(h)}"/>`;
+    // some towers get a stepped crown or an antenna
+    if (rnd() > 0.55) towers += `<rect x="${(x + w * 0.2) | 0}" y="${(top - 14) | 0}" width="${(w * 0.6) | 0}" height="15"/>`;
+    if (rnd() > 0.7) towers += `<rect x="${(x + w / 2) | 0}" y="${(top - 46) | 0}" width="2" height="46"/>`;
+    if (wins) for (let wy = top + 12; wy < H - 10; wy += 15) for (let wx = x + 7; wx < x + w - 9; wx += 12) if (rnd() > 0.83) lights += `<rect x="${wx | 0}" y="${wy | 0}" width="5" height="7"/>`;
+    x += w + rnd() * 8;
+  }
+  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice"><g class="tw">${towers}</g>${wins ? `<g class="lt">${lights}</g>` : ''}</svg>`;
+};
+const BGWORLD = `<div class="bgw" aria-hidden="true"><div class="bgw-sky"></div><div class="bgw-stars"></div><div class="bgw-sun"></div>${skyline(7, { minH: 70, maxH: 230, wins: false, cls: 'bgw-far' })}${skyline(91, { minH: 40, maxH: 170, wins: true, cls: 'bgw-mid' })}<div class="bgw-floor"><i></i></div><div class="bgw-fog"></div></div>`;
 
 const page = (title, desc, main, { path = '', image = '/hero/plate.jpg', type = 'website', ld = [], cls = 'doc', fullTitle = '', progress = false } = {}) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111311" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%232ee35b%22/%3E%3Cpath d=%22M9 9h14v3L13.5 20H23v3H9v-3l9.5-8H9z%22 fill=%22%230b2a14%22/%3E%3C/svg%3E">
+<meta name="theme-color" content="#070a10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236a35ff%22/%3E%3Cpath d=%22M9 9h14v3L13.5 20H23v3H9v-3l9.5-8H9z%22 fill=%22%23ffd400%22/%3E%3C/svg%3E">
 <title>${esc(fullTitle || `${title} | Zibno`)}</title>
 <meta name="description" content="${esc(desc)}">
 ${SITE_URL && path ? `<link rel="canonical" href="${abs(path)}">\n<meta property="og:url" content="${abs(path)}">\n` : ''}<meta property="og:site_name" content="Zibno">
@@ -70,12 +88,14 @@ ${SITE_URL && path ? `<link rel="canonical" href="${abs(path)}">\n<meta property
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@zibnoapex">
 <script>${THEME_BOOT}</script>
-<link rel="stylesheet" href="/src/page.css">
+<link rel="stylesheet" href="/src/plasma.css">
 <script type="module" src="/src/cards.js"></script>
+<script type="module" src="/src/world.js"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4488971638965066" crossorigin="anonymous"></script>
 ${ld.map(ldTag).join('\n')}
 </head>
 <body>
+${BGWORLD}
 <a class="skip" href="#main">Skip to content</a>
 <div class="strap"><div class="wrap strap-in"><span><i class="dot"></i>Mobile shooter guides · Settings in English · Early access</span><span class="strap-r"><a href="${YT}" target="_blank" rel="noopener">${STATS.subs} subscribers on YouTube</a> · <a href="/guides/">${GUIDES.length} guides</a></span></div></div>
 <header class="top">
@@ -83,20 +103,23 @@ ${ld.map(ldTag).join('\n')}
 <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><i></i><i></i><i></i></button>
 <a class="logo" href="/" aria-label="Zibno home"><span class="logo-z">Z</span><span class="logo-w">Zibno</span></a>
 <nav id="site-nav" aria-label="Main">${NAV.map(([t, h]) => `<a href="${h}"${h === path ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('')}</nav>
-<div class="top-act"><button class="theme-btn" type="button" aria-label="Switch colour theme">${ICON_MOON}${ICON_SUN}</button><a class="top-yt" href="${YT}" target="_blank" rel="noopener"><span>YouTube</span></a></div>
+<div class="top-act"><a class="top-yt" href="${YT}" target="_blank" rel="noopener"><span>YouTube</span></a></div>
 </div>
 ${progress ? '<div class="progress" aria-hidden="true"><i></i></div>' : ''}
 </header>
-<main id="main" class="${cls}">${main}</main>
+<main id="main" class="${cls}">${cls === 'home' ? main : /wide|guide/.test(cls) ? `<div class="wrap">${main}</div>` : `<div class="wrap narrow">${main.replace('</header>', '</header><div class="prose">')}</div></div>`}</main>
 <footer class="foot">
-<div class="wrap foot-mark"><b>Zibno<span>.</span></b><p>Mobile shooter guides, settings translated into English and early-access news, by the creator of the Zibno Official YouTube channel.</p></div>
+<div class="wrap foot-top">
+<div class="foot-brand"><a class="logo" href="/" aria-label="Zibno home"><span class="logo-z">Z</span><span class="logo-w">Zibno</span></a><p>Mobile shooter guides, settings translated into English and early-access news, by the creator of the Zibno Official YouTube channel.</p></div>
+<div class="foot-sub"><b>New guides first</b><p>Every guide starts as a video. Subscribe and you will see the next one the day it drops.</p><a class="btn" href="${YT}?sub_confirmation=1" target="_blank" rel="noopener">Subscribe on YouTube</a></div>
+</div>
 <div class="wrap foot-in">
-<div><h3>Guides</h3><ul><li><a href="/guides/">All guides</a></li>${CATEGORIES.map((c) => `<li><a href="/guides/${c.slug}.html">${esc(c.game)}</a></li>`).join('')}<li><a href="/guides/settings-glossary.html">Settings glossary</a></li><li><a href="/#videos">Videos</a></li><li><a href="/#games">Free games</a></li></ul></div>
+<div><h3>Guides</h3><ul><li><a href="/guides/">All guides</a></li>${CATEGORIES.map((c) => `<li><a href="/guides/${c.slug}.html">${esc(c.game)}</a></li>`).join('')}<li><a href="/guides/settings-glossary.html">Settings glossary</a></li></ul></div>
+<div><h3>Watch and play</h3><ul><li><a href="/#videos">Videos</a></li><li><a href="/#games">Free games</a></li>${SOCIAL.map(([n, , h]) => `<li>${ext(h, n)}</li>`).join('')}</ul></div>
 <div><h3>Site</h3><ul><li><a href="/about.html">About</a></li><li><a href="/about.html#how-guides-are-made">How guides are made</a></li><li><a href="/contact.html">Contact</a></li><li><a href="/privacy.html">Privacy policy</a></li><li><a href="/terms.html">Terms of use</a></li></ul></div>
-<div><h3>Follow</h3><ul>${SOCIAL.map(([n, , h]) => `<li>${ext(h, n)}</li>`).join('')}</ul></div>
-<div class="foot-sub"><h3>New guides first</h3><p>Every guide starts as a video. Subscribe and you will see the next one the day it drops.</p><a class="btn" href="${YT}?sub_confirmation=1" target="_blank" rel="noopener">Subscribe on YouTube</a></div>
 </div>
 <p class="wrap legal">© 2026 Zibno. Zibno is an independent creator and is not affiliated with or endorsed by Riot Games, Tencent, TiMi, Electronic Arts or Respawn. Game names and images belong to their owners. Some links on this site are affiliate links; I may earn a commission at no cost to you.</p>
+<div class="foot-mark" aria-hidden="true">ZIBNO</div>
 </footer>
 </body>
 </html>
@@ -112,7 +135,7 @@ const card = (g) => `<a class="card" href="/guides/${g.slug}.html"><figure><img 
 const mins = (g) => Math.max(1, Math.round((JSON.stringify(g.body).replace(/<[^>]*>/g, ' ').match(/[A-Za-z0-9']+/g) || []).length / 220));
 const SORTED = [...GUIDES].sort((a, b) => (b.updated || b.date).localeCompare(a.updated || a.date));
 const authorBox = `<aside class="author" aria-label="About the author">
-<img src="/chars/zibno_reach.webp" alt="" width="96" height="96" loading="lazy">
+<span class="avatar" aria-hidden="true">Z</span>
 <div><b>Written by Zibno</b><p>I make mobile shooter guides on YouTube (${STATS.subs} subscribers, ${STATS.videos} videos), focused on games that launch in China or closed beta first. I check settings on my own phone and list my sources. <a href="/about.html#how-guides-are-made">How I make guides</a> · <a href="/contact.html#corrections">Report a correction</a></p></div>
 </aside>`;
 
@@ -134,18 +157,20 @@ for (const g of GUIDES) {
   ];
   if (faq) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq[1].map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) });
   writeFileSync(`guides/${g.slug}.html`, page(g.title, g.description, `
-<header class="story-head">
-<p class="crumb">${crumbs.map(([t, h]) => `<a href="${h}">${esc(t)}</a>`).join(' / ')}</p>
-<p class="kicker">${cat ? `<a href="/guides/${cat.slug}.html">${esc(g.game)}</a>` : esc(g.game)}${g.news ? ' · News' : ' · Guide'}</p>
+<header class="brief">
+<div class="brief-copy">
+<p class="crumb"><a href="/">Home</a> / ${crumbs.map(([t, h]) => `<a href="${h}">${esc(t)}</a>`).join(' / ')}</p>
+<p class="chips">${cat ? `<a class="chip chip-game" href="/guides/${cat.slug}.html">${esc(g.game)}</a>` : `<span class="chip chip-game">${esc(g.game)}</span>`}<span class="chip">${g.news ? 'News' : 'Guide'}</span><span class="chip">${mins(g)} min read</span></p>
 <h1>${esc(g.title)}</h1>
 <p class="dek">${esc(g.description)}</p>
-<p class="byline"><span><img src="/chars/zibno_reach.webp" alt="" width="60" height="60">By <a href="/about.html">Zibno</a></span><span>${g.updated ? `Updated <time datetime="${g.updated}">${longDate(g.updated)}</time>` : `<time datetime="${g.date}">${longDate(g.date)}</time>`}</span><span>${mins(g)} min read</span></p>
-</header>
-<figure class="story-media">
+<p class="byline"><span class="avatar sm" aria-hidden="true">Z</span><span>By <a href="/about.html">Zibno</a></span><span>${g.updated ? `Updated <time datetime="${g.updated}">${longDate(g.updated)}</time>` : `<time datetime="${g.date}">${longDate(g.date)}</time>`}</span></p>
+</div>
+<figure class="brief-media">
 ${g.video ? `<a class="watch" href="https://www.youtube.com/watch?v=${g.video}" target="_blank" rel="noopener"><img src="/videos/${g.video}.jpg" alt="${esc(g.title)}, video thumbnail" width="1280" height="720" fetchpriority="high"><span class="play" aria-hidden="true"></span></a>
-<figcaption><span>${g.relatedVideo ? 'Related video on my channel' : 'This guide is based on my video'}</span><a href="https://www.youtube.com/watch?v=${g.video}" target="_blank" rel="noopener">Watch on YouTube</a></figcaption>` : `<img class="hero-img" src="${g.image}" alt="${esc(g.game)}" width="1280" height="720" fetchpriority="high">
+<figcaption><span>${g.relatedVideo ? 'Related video on my channel' : 'This guide is based on my video'}</span><a href="https://www.youtube.com/watch?v=${g.video}" target="_blank" rel="noopener">Watch on YouTube</a></figcaption>` : `<span class="watch still"><img src="${g.image}" alt="${esc(g.game)}" width="1280" height="720" fetchpriority="high"></span>
 <figcaption><span>${esc(g.game)}</span><span>${g.image.startsWith('/covers/') ? 'Cover by Zibno' : 'Game art belongs to its owners'}</span></figcaption>`}
 </figure>
+</header>
 <div class="gwrap">
 <article class="gart">
 ${g.body.map(block).join('\n')}
@@ -156,8 +181,9 @@ ${g.body.map(block).join('\n')}
 ${authorBox}
 </article>
 <aside class="side">
-${/settings/.test(g.slug) ? '<a class="side-gloss" href="/guides/settings-glossary.html"><b>Settings glossary</b><span>Search every setting from all my settings guides in one place.</span></a>' : ''}<nav class="toc" aria-label="On this page"><b>On this page</b><ol>${toc.map(([id, text]) => `<li><a href="#${id}">${esc(text)}</a></li>`).join('')}</ol></nav>
-<a class="side-yt" href="${YT}" target="_blank" rel="noopener"><b>Zibno on YouTube</b><span>Guides, settings and early-access news for mobile shooters.</span><i>Subscribe</i></a>
+<nav class="toc" aria-label="On this page"><b>On this page</b><ol>${toc.map(([id, text]) => `<li><a href="#${id}">${esc(text)}</a></li>`).join('')}</ol></nav>
+${/settings/.test(g.slug) ? '<a class="side-card side-gloss" href="/guides/settings-glossary.html"><b>Settings glossary</b><span>Search every setting from all my settings guides in one place.</span><i>Open glossary</i></a>' : ''}
+<a class="side-card side-yt" href="${YT}?sub_confirmation=1" target="_blank" rel="noopener"><b>Zibno on YouTube</b><span>${STATS.subs} subscribers. Guides, settings and early-access news for mobile shooters.</span><i>Subscribe</i></a>
 </aside>
 </div>
 <section class="more"><header class="rubric"><h2>Keep reading</h2><a href="/guides/">All guides</a></header><div class="glist">${related.map(card).join('')}</div></section>`, { path, image: thumb(g), type: 'article', ld, cls: 'doc guide', progress: true }));
@@ -241,7 +267,7 @@ ${glossGames.map((game) => `<section class="gloss" id="${slugify(game)}"><h2>${e
   q.addEventListener('input', run);
   // the homepage search box sends ?q=: start with that search filled in
   const pre = new URLSearchParams(location.search).get('q'); if (pre) { q.value = pre; run(); } })();
-</script>`, { path: '/guides/settings-glossary.html', cls: 'doc', ld: [{ '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: 'Mobile shooter settings glossary', url: abs('/guides/settings-glossary.html'),
+</script>`, { path: '/guides/settings-glossary.html', cls: 'doc wide', ld: [{ '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: 'Mobile shooter settings glossary', url: abs('/guides/settings-glossary.html'),
   hasDefinedTerm: GLOSSARY.map((e) => ({ '@type': 'DefinedTerm', name: e.term, description: plain(e.text.charAt(0).toUpperCase() + e.text.slice(1)), inDefinedTermSet: abs('/guides/settings-glossary.html') })) }] }));
 
 // ---------------------------------------------------------------- homepage
@@ -258,18 +284,41 @@ ${glossGames.map((game) => `<section class="gloss" id="${slugify(game)}"><h2>${e
     ...CATEGORIES.map((c) => ({ name: c.game, href: `/guides/${c.slug}.html`, img: c.image, list: SORTED.filter((g) => g.game === c.game) })),
     { name: 'More games', href: '/guides/', img: '/hero/card_apex.jpg', list: others },
   ];
+  // hero "level select": three game slabs standing on the grid floor, the middle one nearest
+  const stages = [
+    { ...desks[0], tx: -1, tz: -60, ry: 16 },
+    { ...desks[1], tx: 0, tz: 70, ry: 0 },
+    { ...desks[3], tx: 1, tz: -60, ry: -16 },
+  ].map((d) => ({ ...d, count: d.list.length, img: d.img.startsWith('/covers/') ? '/hero/card_apex.jpg' : d.img }));
   const desk = (d) => `<div class="desk">
 <a class="desk-cover" href="${d.href}" style="--img:url(${d.img})"><b>${esc(d.name)}</b><span>${d.list.length} guide${d.list.length === 1 ? '' : 's'}</span></a>
 <ul>${d.list.slice(0, 4).map((g) => `<li><a href="/guides/${g.slug}.html">${esc(g.title)}</a></li>`).join('')}</ul>
-<a class="more-link" href="${d.href}">${d.href === '/guides/' ? `All ${GUIDES.length} guides` : `All ${esc(d.name)} guides`}</a>
+<a class="more-link" href="${d.href}">${d.href === '/guides/' ? `All ${GUIDES.length} guides` : `All ${d.list.length} guides`}</a>
 </div>`;
   writeFileSync('index.html', page('Zibno: mobile shooter guides, settings in English and news', 'Mobile shooter guides by Zibno: download guides for China and beta releases, every settings menu translated into English, and news for Valorant Mobile and Delta Force.', `
-<section class="wrap cover" aria-labelledby="cover-title">
-<header class="cover-head">
-<h1 class="cover-title" id="cover-title">The mobile shooter <em>journal</em></h1>
-<p class="cover-dek">When a shooter launches in China or closed beta first, I show you how to get in, then translate every settings screen into plain English. <b>Written guides, based on my YouTube videos.</b></p>
-</header>
-<nav class="cover-bar" aria-label="Sections"><span><a href="/guides/valorant-mobile.html">Valorant Mobile</a></span><span><a href="/guides/delta-force.html">Delta Force</a></span><span><a href="/guides/settings-glossary.html">Settings glossary</a></span><span><a href="#games">Free games</a></span><span>Updated ${newest}</span></nav>
+<section class="world" aria-labelledby="world-title">
+<div class="wrap w-in">
+<div class="w-copy">
+<p class="w-tag"><i></i>Player 1 ready · ${GUIDES.length} guides loaded</p>
+<p class="w-mark" aria-hidden="true"><span data-t="ZIBNO">ZIBNO</span></p>
+<h1 id="world-title">Mobile shooter guides, <em>every setting in English</em>, early-access news.</h1>
+<p class="w-dek">When a shooter launches in China or closed beta first, I show you how to get in, then translate every settings screen into plain English. Written guides, based on my YouTube videos.</p>
+<p class="w-cta"><a class="btn" href="/guides/">Press start: all guides</a><a class="btn ghost" href="#quests">Latest drops</a></p>
+</div>
+<nav class="w-stage" aria-label="Choose a game">
+<div class="w-cam">
+<div class="w-floor" aria-hidden="true"></div>
+${stages.map((st, i) => `<a class="w-card" href="${st.href}" style="--i:${i};--tx:${st.tx};--tz:${st.tz}px;--ry:${st.ry}deg"><span class="w-glow" aria-hidden="true"></span><span class="w-bob"><span class="w-slab"><span class="w-back"></span><span class="w-edge w-l"></span><span class="w-edge w-r"></span><span class="w-edge w-t"></span><span class="w-face"><img src="${st.img}" alt="" width="660" height="768"${i === 1 ? ' fetchpriority="high"' : ' loading="lazy"'}><span class="w-info"><em>Stage 0${i + 1}</em><b>${esc(st.name)}</b><i>${st.count} guide${st.count === 1 ? '' : 's'}</i></span></span></span></span></a>`).join('\n')}
+</div>
+</nav>
+</div>
+<dl class="wrap w-hud"><div><dt>Subscribers</dt><dd>${STATS.subs}</dd></div><div><dt>Videos</dt><dd>${STATS.videos}</dd></div><div><dt>Top video</dt><dd>${STATS.top}<small> views</small></dd></div><div><dt>Written guides</dt><dd>${GUIDES.length}</dd></div></dl>
+<a class="w-down" href="#quests"><span>Scroll to enter</span><i></i></a>
+<div class="w-reticle" aria-hidden="true"><i></i></div>
+</section>
+
+<section class="wrap quests" id="quests" aria-labelledby="latest-title">
+<header class="rubric"><span class="stage" aria-hidden="true">01</span><h2 id="latest-title">Latest guides</h2><p>Fresh drops, newest first.</p><a href="/guides/">All ${GUIDES.length} guides</a></header>
 <div class="cover-grid">
 <article class="lead"><a href="/guides/${lead.slug}.html">
 <figure><img src="${thumb(lead)}" alt="" width="1280" height="720" fetchpriority="high"><span class="badge">Lead story</span></figure>
@@ -278,39 +327,35 @@ ${glossGames.map((game) => `<section class="gloss" id="${slugify(game)}"><h2>${e
 <p>${esc(lead.description)}</p>
 <p class="meta">By Zibno · ${when(lead)}</p>
 </a></article>
-<aside class="latest-list" aria-labelledby="latest-title">
-<h2 id="latest-title">Latest</h2>
+<aside class="latest-list" aria-label="More new guides">
+<h3>Also new</h3>
 <ol>${latest.map((g) => `<li><a href="/guides/${g.slug}.html"><div><span class="kicker">${kick(g)}</span><b>${esc(g.title)}</b><em>${when(g)}</em></div><img src="${thumb(g)}" alt="" loading="lazy" width="184" height="184"></a></li>`).join('')}</ol>
 <a class="all" href="/guides/">See all ${GUIDES.length} guides</a>
 </aside>
 </div>
 </section>
 
-<section class="wrap numbers" aria-label="Zibno in numbers">
-<dl><div><dt>Subscribers</dt><dd>${STATS.subs}</dd></div><div><dt>Videos</dt><dd>${STATS.videos}</dd></div><div><dt>Top video</dt><dd>${STATS.top}<small> views</small></dd></div><div><dt>Written guides</dt><dd>${GUIDES.length}</dd></div></dl>
-</section>
-
 <section class="wrap desks" id="guides">
-<header class="rubric"><h2>By game</h2><p>Every guide, filed by the game it covers.</p><a href="/guides/">All guides</a></header>
+<header class="rubric"><span class="stage" aria-hidden="true">02</span><h2>Choose your game</h2><p>Every guide, filed by the game it covers.</p><a href="/guides/">All guides</a></header>
 <div class="desks-grid">${desks.map(desk).join('\n')}</div>
 </section>
 
-<section class="wrap">
+<section class="wrap codex">
 <div class="finder">
-<div><span class="kicker">Settings glossary</span><h2>Stuck on one setting? <em>Look it up.</em></h2><p>Every option from my settings guides in one searchable place, each linked to the full explanation.</p></div>
+<div><span class="kicker">03 · Settings codex</span><h2>Stuck on one setting? <em>Look it up.</em></h2><p>Every option from my settings guides in one searchable place, each linked to the full explanation.</p></div>
 <div><form action="/guides/settings-glossary.html" method="get" role="search"><label class="sr-only" for="finder-q">Search settings</label><input id="finder-q" name="q" type="search" placeholder="Try gyroscope, smart fire, walk…" autocomplete="off"><button type="submit">Search</button></form>
 <p class="examples">Popular: <a href="/guides/settings-glossary.html?q=gyro">gyroscope</a><a href="/guides/settings-glossary.html?q=fire">fire button</a><a href="/guides/settings-glossary.html?q=walk">walk</a></p></div>
 </div>
 </section>
 
 <section class="wrap" id="videos">
-<header class="rubric"><h2 id="vids-title">Most watched</h2><p>The videos people keep coming back to.</p>${ext(`${YT}/videos`, `All ${STATS.videos} videos`)}</header>
+<header class="rubric"><span class="stage" aria-hidden="true">04</span><h2 id="vids-title">Most watched</h2><p>The videos people keep coming back to.</p>${ext(`${YT}/videos`, `All ${STATS.videos} videos`)}</header>
 <div class="filters" role="tablist" aria-label="Filter videos by game"><button role="tab" data-game="all" aria-selected="true">All</button>${games.map((k) => `<button role="tab" data-game="${k}" aria-selected="false">${esc(VIDEO_GAMES[k])}</button>`).join('')}</div>
 <div class="glist vids" id="vids">${VIDEOS.map(vid).join('')}</div>
 </section>
 
 <section class="wrap" id="games">
-<header class="rubric"><h2>From the workshop</h2><p>Small browser games I build myself, in code. Free, no download, no sign-up.</p></header>
+<header class="rubric"><span class="stage" aria-hidden="true">05</span><h2>Arcade</h2><p>Small browser games I build myself, in code. Free, no download, no sign-up.</p></header>
 <div class="games">
 <a class="game" href="/play/orbit-hop/index.html"><img src="/play/orbit-hop/poster.jpg" alt="Orbit Hop gameplay" loading="lazy" width="320" height="420"><div><span class="tag">Play free</span><b>Orbit Hop</b><p>Tap to jump from planet to planet. Gravity bends your flight, so time it right, grab the stars and unlock five astronaut skins.</p><span class="play">Play now →</span></div></a>
 <a class="game" href="/play/voltlane/index.html"><img src="/play/voltlane/poster.jpg" alt="Voltlane gameplay" loading="lazy" width="320" height="420"><div><span class="tag">Play free</span><b>Voltlane</b><p>A 60-second neon score attack. Fly 16 jets armed with guns, rockets and sabers, smash through walls and chain cores up to x8.</p><span class="play">Play now →</span></div></a>
@@ -319,7 +364,7 @@ ${glossGames.map((game) => `<section class="gloss" id="${slugify(game)}"><h2>${e
 
 <section class="wrap editor" aria-labelledby="editor-title">
 <div class="letter">
-<div class="letter-head"><img src="/chars/zibno_reach.webp" alt="The Zibno mascot" width="152" height="152" loading="lazy"><div><span class="kicker">From the editor</span><h2 id="editor-title">Why this site exists</h2></div></div>
+<div class="letter-head"><span class="avatar lg" aria-hidden="true">Z</span><div><span class="kicker">06 · Player profile</span><h2 id="editor-title">Why this site exists</h2></div></div>
 <p>My name is Zibno, and I make videos about mobile shooters. I cover Valorant Mobile, Delta Force, Apex Legends Mobile, High Energy Heroes and whatever drops next, with a focus on games that release in China or in closed beta first, when the menus are still in Chinese and nobody has explained them yet.</p>
 <p>Every guide here is based on one of my videos or on official sources, which I link. I play on my own phone, I don't publish settings I haven't looked at, and I update guides when games change.</p>
 <p class="sign">Zibno</p>
