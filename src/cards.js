@@ -1,13 +1,13 @@
 // The one small script every page loads. Everything here is an enhancement: with JavaScript off, every
 // page still shows all its content, the nav is a scrolling row and the videos show the pinned set.
-//   1. hero: the ZIBNO letters and the solar system follow the pointer and drift apart as you scroll
+//   1. hero: the phone and game cards tilt toward the pointer and drift as you scroll
 //   2. phone menu
 //   3. header shadow once the page scrolls
 //   4. reading progress + "on this page" highlight on guides
 //   5. fade-in of cards as they scroll into view
 //   6. homepage video tabs
 //   7. cards tilt toward the pointer with a moving glare
-// (the galaxy itself is src/cosmos.js)
+//   8. arrows on the "Explore the games" rail
 
 const root = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -81,7 +81,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---------------------------------------------------------------- 5. reveal on scroll
 if (!reduced && 'IntersectionObserver' in window) {
-  const items = document.querySelectorAll('.glist > a, .next-grid > a, .desk, .game, .facts li, .finder, .letter, .lead, .latest-list, .rubric');
+  const items = document.querySelectorAll('.glist > a, .next-grid > a, .game, .facts li, .letter, .pcard, .subtile, .gcard, .stat, .sec-head, .intro > *');
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
   }, { rootMargin: '0px 0px -8% 0px' });
@@ -112,7 +112,7 @@ if (!reduced && 'IntersectionObserver' in window) {
 
 // ---------------------------------------------------------------- 7. tilt cards toward the pointer
 if (fine && !reduced) {
-  for (const el of document.querySelectorAll('.glist > a, .next-grid > a, .desk, .game, .lead > a, .latest-list, .facts li, .side-card')) {
+  for (const el of document.querySelectorAll('.glist > a, .next-grid > a, .game, .facts li, .side-card')) {
     el.classList.add('tilt');
     let raf = 0;
     el.addEventListener('pointermove', (e) => {
@@ -135,6 +135,12 @@ if (fine && !reduced) {
       el.style.setProperty('--ry', '0deg');
     });
   }
+}
+
+// ---------------------------------------------------------------- 8. "Explore the games" rail arrows
+{
+  const rail = document.getElementById('rail');
+  for (const b of document.querySelectorAll('.railnav button')) b.addEventListener('click', () => rail?.scrollBy({ left: Number(b.dataset.dir) * 360, behavior: reduced ? 'auto' : 'smooth' }));
 }
 
 // once a card has finished flying in, hand its transform back to the tilt

@@ -50,20 +50,22 @@ const NAV = [['Home', '/'], ['Guides', '/guides/'], ...CATEGORIES.map((c) => [c.
 // the site is one dark "game world" theme now, so the boot script only marks that JavaScript is on
 const THEME_BOOT = "document.documentElement.className = 'js';";
 
-// ---------------------------------------------------------------- the galaxy behind every page
-// src/cosmos.js draws a live WebGL spiral galaxy on a fixed canvas and flies the camera through it as
-// you scroll. .sky is the painted fallback underneath: it shows before WebGL starts, or if it can't.
-const SKY = '<div class="sky" aria-hidden="true"><i></i></div>';
-// the Zibno mark: a ringed planet. Used in the header, footer and favicon.
-const MARK = '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2a8"/><stop offset=".45" stop-color="#ff5ad8"/><stop offset="1" stop-color="#6d5cff"/></linearGradient></defs><circle cx="20" cy="20" r="9.5" fill="url(#mk)"/><ellipse cx="20" cy="20" rx="18" ry="5.6" fill="none" stroke="#7ff3ff" stroke-width="1.8" transform="rotate(-22 20 20)"/><path d="M10.5 20a9.5 9.5 0 0 1 19 0z" fill="url(#mk)" transform="rotate(-22 20 20)"/></svg>';
+// ---------------------------------------------------------------- "Studio" theme (src/studio.css)
+// console-launch energy for the big moments (dark key-art hero, bento cards) and clean product-page calm
+// for reading (light grey sections, centred headlines, pill buttons). The thin black strip on top is the group bar.
+const GROUPBAR = '<div class="groupbar" aria-hidden="true">ZIBNO&nbsp;OFFICIAL</div>';
+// the Zibno mark: the channel's tilted mint-green Z with a black outline, redrawn as a vector.
+// Used in the header, footer and favicon.
+const ZPATH = 'M9 5.5 34 8 31.5 16.5 20.5 25 32.5 26 30.5 34.5 5.5 32.5 8 23.5 19 15.5 7.5 14.5Z';
+const MARK = `<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ff5c4"/><stop offset="1" stop-color="#1fdc9c"/></linearGradient></defs><path d="${ZPATH}" transform="translate(1.6 1.8)" fill="#000" opacity=".45"/><path d="${ZPATH}" fill="url(#mk)" stroke="#000" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
 
 const page = (title, desc, main, { path = '', image = '/hero/plate.jpg', type = 'website', ld = [], cls = 'doc', fullTitle = '', progress = false } = {}) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#04030c">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%229%22 fill=%22%2307051a%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%23ff5ad8%22/%3E%3Cellipse cx=%2216%22 cy=%2216%22 rx=%2213.5%22 ry=%224.4%22 fill=%22none%22 stroke=%22%237ff3ff%22 stroke-width=%221.8%22 transform=%22rotate(-22 16 16)%22/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b0b12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Cpath d=%22M9 5.5 34 8 31.5 16.5 20.5 25 32.5 26 30.5 34.5 5.5 32.5 8 23.5 19 15.5 7.5 14.5Z%22 fill=%22%232ee8a8%22 stroke=%22%23000%22 stroke-width=%222.6%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
 <title>${esc(fullTitle || `${title} | Zibno`)}</title>
 <meta name="description" content="${esc(desc)}">
 ${SITE_URL && path ? `<link rel="canonical" href="${abs(path)}">\n<meta property="og:url" content="${abs(path)}">\n` : ''}<meta property="og:site_name" content="Zibno">
@@ -74,14 +76,13 @@ ${SITE_URL && path ? `<link rel="canonical" href="${abs(path)}">\n<meta property
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@zibnoapex">
 <script>${THEME_BOOT}</script>
-<link rel="stylesheet" href="/src/cosmos.css">
+<link rel="stylesheet" href="/src/studio.css">
 <script type="module" src="/src/cards.js"></script>
-<script type="module" src="/src/cosmos.js"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4488971638965066" crossorigin="anonymous"></script>
 ${ld.map(ldTag).join('\n')}
 </head>
 <body class="pg-${cls.split(' ')[0]}">
-${SKY}
+${GROUPBAR}
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
 <div class="wrap top-in">
@@ -155,7 +156,7 @@ ${g.video ? `<a class="m-watch" href="https://www.youtube.com/watch?v=${g.video}
 </div>
 </header>
 <div class="wrap m-body">
-<nav class="toc rail" aria-label="On this page"><b>Flight path</b><ol>${toc.map(([id, text]) => `<li><a href="#${id}">${esc(text)}</a></li>`).join('')}</ol></nav>
+<nav class="toc rail" aria-label="On this page"><b>On this page</b><ol>${toc.map(([id, text]) => `<li><a href="#${id}">${esc(text)}</a></li>`).join('')}</ol></nav>
 <article class="gart">
 ${g.body.map(block).join('\n')}
 <p class="by">${!g.video && !g.body.some(([t]) => t === 'src') ? 'Written by Zibno. Menu names differ between games, so look for the closest option in yours.'
@@ -169,7 +170,7 @@ ${/settings/.test(g.slug) ? '<a class="side-card side-gloss" href="/guides/setti
 <a class="side-card side-yt" href="${YT}?sub_confirmation=1" target="_blank" rel="noopener"><b>Zibno on YouTube</b><span>${STATS.subs} subscribers. Guides, settings and early-access news for mobile shooters.</span><i>Subscribe</i></a>
 </aside>
 </div>
-<section class="wrap next"><header class="next-head"><span>Next destinations</span><h2>Keep reading</h2><a href="/guides/">All ${GUIDES.length} guides</a></header><div class="next-grid">${related.map(card).join('')}</div></section>`, { path, image: thumb(g), type: 'article', ld, cls: 'doc mguide', progress: true }));
+<section class="wrap next"><header class="next-head"><span>More from Zibno</span><h2>Keep reading</h2><a href="/guides/">All ${GUIDES.length} guides</a></header><div class="next-grid">${related.map(card).join('')}</div></section>`, { path, image: thumb(g), type: 'article', ld, cls: 'doc mguide', progress: true }));
 }
 
 // retired thin posts: a noindex page at each old URL that sends readers (and Google) to the closest live guide
@@ -267,79 +268,86 @@ ${glossGames.map((game) => `<section class="gloss" id="${slugify(game)}"><h2>${e
     ...CATEGORIES.map((c) => ({ name: c.game, href: `/guides/${c.slug}.html`, img: c.image, list: SORTED.filter((g) => g.game === c.game) })),
     { name: 'More games', href: '/guides/', img: '/hero/card_apex.jpg', list: others },
   ];
-  // hero solar system: every game desk is a planet on its own tilted orbit around the Zibno star
-  // r: orbit radius (share of the system box), o: start angle, t: seconds per lap, s: planet size, glow colour
-  const planets = [
-    { ...desks[0], r: 0.2, o: 200, t: 46, s: 1.0, glow: '#ff4f7a' },
-    { ...desks[1], r: 0.29, o: 20, t: 64, s: 1.18, glow: '#7ff3ff' },
-    { ...desks[2], r: 0.38, o: 120, t: 84, s: 0.86, glow: '#b48bff' },
-    { ...desks[3], r: 0.47, o: 300, t: 110, s: 0.96, glow: '#ffc76a' },
-  ];
-  const desk = (d) => `<div class="desk">
-<a class="desk-cover" href="${d.href}" style="--img:url(${d.img})"><b>${esc(d.name)}</b><span>${d.list.length} guide${d.list.length === 1 ? '' : 's'}</span></a>
-<ul>${d.list.slice(0, 4).map((g) => `<li><a href="/guides/${g.slug}.html">${esc(g.title)}</a></li>`).join('')}</ul>
-<a class="more-link" href="${d.href}">${d.href === '/guides/' ? `All ${GUIDES.length} guides` : `All ${d.list.length} guides`}</a>
+  const n = (k) => `${k} guide${k === 1 ? '' : 's'}`;
+  // "Explore the games": one product-style card per game desk, in a sideways rail
+  const gcard = (d, i) => `<div class="gcard">
+<a class="gc-art" href="${d.href}" style="--img:url(${d.img})" aria-label="${esc(d.name)} guides"></a>
+<p class="gc-new">${i === 0 ? 'Most watched' : i === 1 ? 'New season' : ''}</p>
+<h3><a href="${d.href}">${esc(d.name)}</a></h3>
+<p class="gc-count">${n(d.list.length)}</p>
+<ul>${d.list.slice(0, 3).map((g) => `<li><a href="/guides/${g.slug}.html">${esc(g.title)}</a></li>`).join('')}</ul>
+<p class="gc-row"><a class="pill blue sm" href="${d.href}">Browse</a><a class="link" href="${d.list[0] ? `/guides/${d.list[0].slug}.html` : d.href}">Newest guide</a></p>
 </div>`;
+  // console-style story card: full-bleed cover, text over a dark fade
+  const pcard = (g, tall = false) => `<a class="pcard${tall ? ' tall' : ''}" href="/guides/${g.slug}.html"><img src="${thumb(g)}" alt="" width="1280" height="720"${tall ? ' fetchpriority="high"' : ' loading="lazy"'}><span class="tagline">${kick(g)}</span><span class="pc-body"><b>${esc(g.title)}</b>${tall ? `<p>${esc(g.description)}</p>` : ''}<em>${when(g)}</em><span class="link">Read the guide</span></span></a>`;
+  // the settings this site is known for, as a "translation" strip in the hero phone
+  const XL = [['陀螺仪', 'Gyroscope', 'On'], ['开火按钮', 'Fire button', 'Tap'], ['灵敏度', 'Sensitivity', '120'], ['画质', 'Graphics', 'Ultra']];
   writeFileSync('index.html', page('Zibno: mobile shooter guides, settings in English and news', 'Mobile shooter guides by Zibno: download guides for China and beta releases, every settings menu translated into English, and news for Valorant Mobile and Delta Force.', `
 <section class="hero" aria-labelledby="hero-title">
+<div class="h-word" aria-hidden="true">ZIBNO</div>
+<div class="h-bands" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="h-glow" aria-hidden="true"></div>
 <div class="wrap hero-in">
 <div class="hero-copy">
-<p class="signal"><i></i>Signal acquired · ${GUIDES.length} guides in orbit</p>
-<p class="megamark" aria-hidden="true">${[...'ZIBNO'].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</p>
-<h1 id="hero-title">A whole galaxy of <em>mobile shooter guides</em>, every setting in English.</h1>
+<p class="badge"><b>NEW</b>${GUIDES.length} guides · settings in English</p>
+<h1 id="hero-title">Mobile shooter guides. <strong>Every setting in English.</strong></h1>
 <p class="hero-dek">When a shooter launches in China or closed beta first, I show you how to get in, then translate every settings screen into plain English. Written guides, based on my YouTube videos.</p>
-<p class="hero-cta"><a class="btn" href="/guides/">Launch into the guides</a><a class="btn ghost" href="#quests">Latest transmissions</a></p>
+<p class="hero-cta"><a class="pill orange" href="/guides/">Browse the guides</a>${ext(`${YT}?sub_confirmation=1`, '<span class="link">Watch on YouTube</span>')}</p>
 </div>
-<nav class="system" aria-label="Choose a game">
-<div class="sys-3d">
-<span class="sun" aria-hidden="true"><i></i><b>Z</b></span>
-${planets.map((p) => `<div class="orbit" style="--r:${p.r};--o:${p.o}deg;--t:${p.t}s;--s:${p.s};--glow:${p.glow}"><div class="arm"><a class="planet" href="${p.href}"><span class="orb" style="--img:url(${p.img})"></span><span class="pl-label"><b>${esc(p.name)}</b><i>${p.list.length} guide${p.list.length === 1 ? '' : 's'}</i></span></a></div></div>`).join('\n')}
+<div class="stage" aria-hidden="true">
+<span class="fcard f1" style="--img:url(/hero/card_deltaforce.jpg)"></span>
+<span class="fcard f2" style="--img:url(/hero/card_apex.jpg)"></span>
+<div class="phone"><div class="screen" style="--img:url(/hero/card_valorant.jpg)">
+<div class="xl"><p class="xl-h"><b>设置</b><i>→</i><b>Settings</b></p>${XL.map(([zh, en, v], i) => `<p class="xl-row" style="--i:${i}"><s>${zh}</s><span>${en}</span><em>${v}</em></p>`).join('')}</div>
+</div></div>
 </div>
-</nav>
 </div>
-<dl class="wrap telemetry"><div><dt>Subscribers</dt><dd>${STATS.subs}</dd></div><div><dt>Videos</dt><dd>${STATS.videos}</dd></div><div><dt>Top video</dt><dd>${STATS.top}<small> views</small></dd></div><div><dt>Written guides</dt><dd>${GUIDES.length}</dd></div></dl>
-<a class="scroll-cue" href="#quests"><span>Scroll to warp</span><i></i></a>
+<a class="scroll-cue" href="#codex"><span>Scroll</span><i></i></a>
+</section>
+<div class="ticker" aria-hidden="true"><div>${Array(4).fill(`<span>VALORANT MOBILE</span><span><em>●</em> DELTA FORCE</span><span>${STATS.subs} SUBSCRIBERS</span><span><em>●</em> EVERY SETTING IN ENGLISH</span><span>FPS BASICS</span><span><em>●</em> ${STATS.top} VIEWS TOP VIDEO</span>`).join('')}</div></div>
+
+<section class="intro" id="codex" aria-labelledby="codex-title">
+<p class="eyebrow">Settings codex</p>
+<h2 id="codex-title">Settings in English.</h2>
+<p class="sub">Every menu. Every game. Day one.</p>
+<form class="finder" action="/guides/settings-glossary.html" method="get" role="search"><label class="sr-only" for="finder-q">Search settings</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="finder-q" name="q" type="search" placeholder="Try gyroscope, smart fire, walk…" autocomplete="off"><button class="pill blue" type="submit">Search</button></form>
+<p class="examples">Popular: <a href="/guides/settings-glossary.html?q=gyro">gyroscope</a><a href="/guides/settings-glossary.html?q=fire">fire button</a><a href="/guides/settings-glossary.html?q=walk">walk</a></p>
+<p class="btns"><a class="pill blue" href="/guides/settings-glossary.html">Open the glossary</a><a class="pill ghost" href="/about.html#how-guides-are-made">How guides are made</a></p>
+<p class="intro-note">${GLOSSARY.length} settings explained across ${glossGames.length} games</p>
 </section>
 
-<section class="wrap quests" id="quests" aria-labelledby="latest-title">
-<header class="rubric"><span class="stage" aria-hidden="true">01</span><h2 id="latest-title">Latest guides</h2><p>Fresh transmissions, newest first.</p><a href="/guides/">All ${GUIDES.length} guides</a></header>
-<div class="cover-grid">
-<article class="lead"><a href="/guides/${lead.slug}.html">
-<figure><img src="${thumb(lead)}" alt="" width="1280" height="720" fetchpriority="high"><span class="badge">Lead story</span></figure>
-<span class="kicker">${kick(lead)}</span>
-<h2><span>${esc(lead.title)}</span></h2>
-<p>${esc(lead.description)}</p>
-<p class="meta">By Zibno · ${when(lead)}</p>
-</a></article>
-<aside class="latest-list" aria-label="More new guides">
-<h3>Also new</h3>
-<ol>${latest.map((g) => `<li><a href="/guides/${g.slug}.html"><div><span class="kicker">${kick(g)}</span><b>${esc(g.title)}</b><em>${when(g)}</em></div><img src="${thumb(g)}" alt="" loading="lazy" width="184" height="184"></a></li>`).join('')}</ol>
-<a class="all" href="/guides/">See all ${GUIDES.length} guides</a>
-</aside>
+<section class="wrap sec" id="quests" aria-labelledby="latest-title">
+<p class="kicker">Fresh from Zibno</p>
+<header class="sec-head"><h2 class="t" id="latest-title">Latest guides</h2><a class="link" href="/guides/">All ${GUIDES.length} guides</a></header>
+<div class="bento">${pcard(lead, true)}${latest.slice(0, 2).map((g) => pcard(g)).join('')}</div>
+<div class="bento3">${latest.slice(2, 4).map((g) => pcard(g)).join('')}<a class="subtile" href="${YT}?sub_confirmation=1" target="_blank" rel="noopener"><span class="glyphs" aria-hidden="true">◢ ◆ ● ◣</span><b>NEW GUIDES<br>FIRST</b><span class="strip">SUBSCRIBE ON YOUTUBE</span></a></div>
+</section>
+
+<section class="stats" aria-label="Channel numbers">
+<div class="stat"><b>${STATS.subs}</b><span>Subscribers</span></div>
+<div class="stat"><b>${STATS.videos}</b><span>Videos</span></div>
+<div class="stat"><b>${STATS.top}</b><span>Views on the top video</span></div>
+<div class="stat"><b>${GUIDES.length}</b><span>Written guides</span></div>
+</section>
+
+<section class="lineup" id="guides" aria-labelledby="games-title">
+<div class="wrap">
+<header class="sec-head"><h2 class="t bold" id="games-title">Explore the games.</h2><a class="link" href="/guides/">All guides</a></header>
 </div>
+<div class="grail" id="rail">${desks.map(gcard).join('\n')}</div>
+<div class="wrap railnav"><button type="button" data-dir="-1" aria-label="Previous">‹</button><button type="button" data-dir="1" aria-label="Next">›</button></div>
 </section>
 
-<section class="wrap desks" id="guides">
-<header class="rubric"><span class="stage" aria-hidden="true">02</span><h2>Star systems</h2><p>Every guide, filed by the game it covers.</p><a href="/guides/">All guides</a></header>
-<div class="desks-grid">${desks.map(desk).join('\n')}</div>
-</section>
-
-<section class="wrap codex">
-<div class="finder">
-<div><span class="kicker">03 · Settings codex</span><h2>Stuck on one setting? <em>Look it up.</em></h2><p>Every option from my settings guides in one searchable place, each linked to the full explanation.</p></div>
-<div><form action="/guides/settings-glossary.html" method="get" role="search"><label class="sr-only" for="finder-q">Search settings</label><input id="finder-q" name="q" type="search" placeholder="Try gyroscope, smart fire, walk…" autocomplete="off"><button type="submit">Search</button></form>
-<p class="examples">Popular: <a href="/guides/settings-glossary.html?q=gyro">gyroscope</a><a href="/guides/settings-glossary.html?q=fire">fire button</a><a href="/guides/settings-glossary.html?q=walk">walk</a></p></div>
-</div>
-</section>
-
-<section class="wrap" id="videos">
-<header class="rubric"><span class="stage" aria-hidden="true">04</span><h2 id="vids-title">Most watched</h2><p>The videos people keep coming back to.</p>${ext(`${YT}/videos`, `All ${STATS.videos} videos`)}</header>
+<section class="wrap sec" id="videos">
+<p class="kicker">On the channel</p>
+<header class="sec-head"><h2 class="t" id="vids-title">Most watched</h2>${ext(`${YT}/videos`, `<span class="link">All ${STATS.videos} videos</span>`)}</header>
 <div class="filters" role="tablist" aria-label="Filter videos by game"><button role="tab" data-game="all" aria-selected="true">All</button>${games.map((k) => `<button role="tab" data-game="${k}" aria-selected="false">${esc(VIDEO_GAMES[k])}</button>`).join('')}</div>
 <div class="glist vids" id="vids">${VIDEOS.map(vid).join('')}</div>
 </section>
 
-<section class="wrap" id="games">
-<header class="rubric"><span class="stage" aria-hidden="true">05</span><h2>Arcade</h2><p>Small browser games I build myself, in code. Free, no download, no sign-up.</p></header>
+<section class="wrap sec" id="games">
+<p class="kicker">Arcade</p>
+<header class="sec-head"><h2 class="t">Free games I build myself</h2></header>
 <div class="games">
 <a class="game" href="/play/orbit-hop/index.html"><img src="/play/orbit-hop/poster.jpg" alt="Orbit Hop gameplay" loading="lazy" width="320" height="420"><div><span class="tag">Play free</span><b>Orbit Hop</b><p>Tap to jump from planet to planet. Gravity bends your flight, so time it right, grab the stars and unlock five astronaut skins.</p><span class="play">Play now →</span></div></a>
 <a class="game" href="/play/voltlane/index.html"><img src="/play/voltlane/poster.jpg" alt="Voltlane gameplay" loading="lazy" width="320" height="420"><div><span class="tag">Play free</span><b>Voltlane</b><p>A 60-second neon score attack. Fly 16 jets armed with guns, rockets and sabers, smash through walls and chain cores up to x8.</p><span class="play">Play now →</span></div></a>
@@ -348,7 +356,7 @@ ${planets.map((p) => `<div class="orbit" style="--r:${p.r};--o:${p.o}deg;--t:${p
 
 <section class="wrap editor" aria-labelledby="editor-title">
 <div class="letter">
-<div class="letter-head"><span class="avatar lg" aria-hidden="true">Z</span><div><span class="kicker">06 · Pilot log</span><h2 id="editor-title">Why this site exists</h2></div></div>
+<div class="letter-head"><span class="avatar lg" aria-hidden="true">Z</span><div><span class="kicker">About Zibno</span><h2 id="editor-title">Why this site exists</h2></div></div>
 <p>My name is Zibno, and I make videos about mobile shooters. I cover Valorant Mobile, Delta Force, Apex Legends Mobile, High Energy Heroes and whatever drops next, with a focus on games that release in China or in closed beta first, when the menus are still in Chinese and nobody has explained them yet.</p>
 <p>Every guide here is based on one of my videos or on official sources, which I link. I play on my own phone, I don't publish settings I haven't looked at, and I update guides when games change.</p>
 <p class="sign">Zibno</p>
