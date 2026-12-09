@@ -53,6 +53,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 {
   const top = document.querySelector('.top');
   const bar = document.querySelector('.progress i');
+  const rail = document.querySelector('.rail ol');
   const article = document.querySelector('.gart');
   const links = [...document.querySelectorAll('.toc a')];
   const heads = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean);
@@ -64,6 +65,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
       const r = article.getBoundingClientRect();
       const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight * 0.6)));
       bar.style.setProperty('--p', p.toFixed(4));
+      rail?.style.setProperty('--p', p.toFixed(4));
     }
     if (heads.length) {
       const line = innerHeight * 0.3;
@@ -79,7 +81,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---------------------------------------------------------------- 5. reveal on scroll
 if (!reduced && 'IntersectionObserver' in window) {
-  const items = document.querySelectorAll('.glist > a, .desk, .game, .facts li, .finder, .letter, .lead, .latest-list, .rubric');
+  const items = document.querySelectorAll('.glist > a, .next-grid > a, .desk, .game, .facts li, .finder, .letter, .lead, .latest-list, .rubric');
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
   }, { rootMargin: '0px 0px -8% 0px' });
@@ -110,7 +112,7 @@ if (!reduced && 'IntersectionObserver' in window) {
 
 // ---------------------------------------------------------------- 7. tilt cards toward the pointer
 if (fine && !reduced) {
-  for (const el of document.querySelectorAll('.glist > a, .desk, .game, .lead > a, .latest-list, .facts li, .side-card')) {
+  for (const el of document.querySelectorAll('.glist > a, .next-grid > a, .desk, .game, .lead > a, .latest-list, .facts li, .side-card')) {
     el.classList.add('tilt');
     let raf = 0;
     el.addEventListener('pointermove', (e) => {

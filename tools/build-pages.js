@@ -24,7 +24,7 @@ const block = ([t, v, x]) => {
   if (t === 'ul' || t === 'ol') return `<${t}>${v.map((i) => `<li>${inline(i)}</li>`).join('')}</${t}>`;
   if (t === 'dl') return `<dl>${v.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${inline(b)}</dd>`).join('')}</dl>`;
   if (t === 'tip') return `<p class="tip"><b>Tip</b> ${inline(v)}</p>`;
-  if (t === 'faq') return `<h2 id="faq">FAQ</h2><div class="faq">${v.map(([q, a]) => `<h3>${esc(q)}</h3><p>${inline(a)}</p>`).join('')}</div>`;
+  if (t === 'faq') return `<h2 id="faq">FAQ</h2><div class="faq">${v.map(([q, a], i) => `<details${i ? '' : ' open'}><summary><h3>${esc(q)}</h3></summary><p>${inline(a)}</p></details>`).join('')}</div>`;
   if (t === 'src') return `<h2 id="sources">Sources</h2><ul class="src">${v.map(([label, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener nofollow">${esc(label)}</a></li>`).join('')}</ul>`;
   return `<${t}>${inline(v)}</${t}>`;
 };
@@ -92,7 +92,7 @@ ${SKY}
 </div>
 ${progress ? '<div class="progress" aria-hidden="true"><i></i></div>' : ''}
 </header>
-<main id="main" class="${cls}">${cls === 'home' ? main : /wide|guide/.test(cls) ? `<div class="wrap">${main}</div>` : `<div class="wrap narrow">${main.replace('</header>', '</header><div class="prose">')}</div></div>`}</main>
+<main id="main" class="${cls}">${cls === 'home' || /mguide/.test(cls) ? main : /wide|guide/.test(cls) ? `<div class="wrap">${main}</div>` : `<div class="wrap narrow">${main.replace('</header>', '</header><div class="prose">')}</div></div>`}</main>
 <footer class="foot">
 <div class="wrap foot-top">
 <div class="foot-brand"><a class="logo" href="/" aria-label="Zibno home">${MARK}<span class="logo-w">Zibno</span></a><p>Mobile shooter guides, settings translated into English and early-access news, by the creator of the Zibno Official YouTube channel.</p></div>
@@ -115,7 +115,7 @@ const AUTHOR = { '@type': 'Person', name: 'Zibno', url: YT };
 const thumb = (g) => (g.video ? `/videos/${g.video}.jpg` : g.image);
 const kick = (g) => (g.news ? 'News' : esc(g.game));
 const when = (g) => `${longDate(g.updated || g.date)} · ${mins(g)} min read`;
-const card = (g) => `<a class="card" href="/guides/${g.slug}.html"><figure><img src="${thumb(g)}" alt="" loading="lazy" width="640" height="360"></figure><span class="tag">${kick(g)}</span><b>${esc(g.title)}</b><p>${esc(g.description)}</p><em>${when(g)}</em></a>`;
+const card = (g, i = 0) => `<a class="card" href="/guides/${g.slug}.html"><figure><img src="${thumb(g)}" alt="" loading="lazy" width="640" height="360"><span class="tag">${kick(g)}</span></figure><span class="card-n" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><span class="card-body"><b>${esc(g.title)}</b><p>${esc(g.description)}</p><span class="card-foot"><em>${when(g)}</em><i class="go" aria-hidden="true"></i></span></span></a>`;
 // reading time from the guide's own text, about 220 words a minute
 const mins = (g) => Math.max(1, Math.round((JSON.stringify(g.body).replace(/<[^>]*>/g, ' ').match(/[A-Za-z0-9']+/g) || []).length / 220));
 const SORTED = [...GUIDES].sort((a, b) => (b.updated || b.date).localeCompare(a.updated || a.date));
@@ -142,21 +142,20 @@ for (const g of GUIDES) {
   ];
   if (faq) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq[1].map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) });
   writeFileSync(`guides/${g.slug}.html`, page(g.title, g.description, `
-<header class="brief">
-<div class="brief-copy">
+<header class="mission">
+<figure class="m-media">${g.video ? `<img src="/videos/${g.video}.jpg" alt="${esc(g.title)}, video thumbnail" width="1280" height="720" fetchpriority="high">` : `<img src="${g.image}" alt="${esc(g.game)}" width="1280" height="720" fetchpriority="high">`}
+<figcaption>${g.video ? (g.relatedVideo ? 'Related video on my channel' : 'This guide is based on my video') : g.image.startsWith('/covers/') ? 'Cover by Zibno' : 'Game art belongs to its owners'}</figcaption></figure>
+<div class="wrap m-copy">
 <p class="crumb"><a href="/">Home</a> / ${crumbs.map(([t, h]) => `<a href="${h}">${esc(t)}</a>`).join(' / ')}</p>
-<p class="chips">${cat ? `<a class="chip chip-game" href="/guides/${cat.slug}.html">${esc(g.game)}</a>` : `<span class="chip chip-game">${esc(g.game)}</span>`}<span class="chip">${g.news ? 'News' : 'Guide'}</span><span class="chip">${mins(g)} min read</span></p>
+<p class="chips">${cat ? `<a class="chip chip-game" href="/guides/${cat.slug}.html">${esc(g.game)}</a>` : `<span class="chip chip-game">${esc(g.game)}</span>`}<span class="chip">${g.news ? 'News' : 'Guide'}</span><span class="chip">${mins(g)} min read</span><span class="chip">${toc.length} sections</span></p>
 <h1>${esc(g.title)}</h1>
 <p class="dek">${esc(g.description)}</p>
-<p class="byline"><span class="avatar sm" aria-hidden="true">Z</span><span>By <a href="/about.html">Zibno</a></span><span>${g.updated ? `Updated <time datetime="${g.updated}">${longDate(g.updated)}</time>` : `<time datetime="${g.date}">${longDate(g.date)}</time>`}</span></p>
+<div class="m-foot"><p class="byline"><span class="avatar sm" aria-hidden="true">Z</span><span>By <a href="/about.html">Zibno</a></span><span>${g.updated ? `Updated <time datetime="${g.updated}">${longDate(g.updated)}</time>` : `<time datetime="${g.date}">${longDate(g.date)}</time>`}</span></p>
+${g.video ? `<a class="m-watch" href="https://www.youtube.com/watch?v=${g.video}" target="_blank" rel="noopener"><span class="m-play" aria-hidden="true"></span><span><b>Watch the video</b><i>on YouTube</i></span></a>` : ''}</div>
 </div>
-<figure class="brief-media">
-${g.video ? `<a class="watch" href="https://www.youtube.com/watch?v=${g.video}" target="_blank" rel="noopener"><img src="/videos/${g.video}.jpg" alt="${esc(g.title)}, video thumbnail" width="1280" height="720" fetchpriority="high"><span class="play" aria-hidden="true"></span></a>
-<figcaption><span>${g.relatedVideo ? 'Related video on my channel' : 'This guide is based on my video'}</span><a href="https://www.youtube.com/watch?v=${g.video}" target="_blank" rel="noopener">Watch on YouTube</a></figcaption>` : `<span class="watch still"><img src="${g.image}" alt="${esc(g.game)}" width="1280" height="720" fetchpriority="high"></span>
-<figcaption><span>${esc(g.game)}</span><span>${g.image.startsWith('/covers/') ? 'Cover by Zibno' : 'Game art belongs to its owners'}</span></figcaption>`}
-</figure>
 </header>
-<div class="gwrap">
+<div class="wrap m-body">
+<nav class="toc rail" aria-label="On this page"><b>Flight path</b><ol>${toc.map(([id, text]) => `<li><a href="#${id}">${esc(text)}</a></li>`).join('')}</ol></nav>
 <article class="gart">
 ${g.body.map(block).join('\n')}
 <p class="by">${!g.video && !g.body.some(([t]) => t === 'src') ? 'Written by Zibno. Menu names differ between games, so look for the closest option in yours.'
@@ -166,12 +165,11 @@ ${g.body.map(block).join('\n')}
 ${authorBox}
 </article>
 <aside class="side">
-<nav class="toc" aria-label="On this page"><b>On this page</b><ol>${toc.map(([id, text]) => `<li><a href="#${id}">${esc(text)}</a></li>`).join('')}</ol></nav>
 ${/settings/.test(g.slug) ? '<a class="side-card side-gloss" href="/guides/settings-glossary.html"><b>Settings glossary</b><span>Search every setting from all my settings guides in one place.</span><i>Open glossary</i></a>' : ''}
 <a class="side-card side-yt" href="${YT}?sub_confirmation=1" target="_blank" rel="noopener"><b>Zibno on YouTube</b><span>${STATS.subs} subscribers. Guides, settings and early-access news for mobile shooters.</span><i>Subscribe</i></a>
 </aside>
 </div>
-<section class="more"><header class="rubric"><h2>Keep reading</h2><a href="/guides/">All guides</a></header><div class="glist">${related.map(card).join('')}</div></section>`, { path, image: thumb(g), type: 'article', ld, cls: 'doc guide', progress: true }));
+<section class="wrap next"><header class="next-head"><span>Next destinations</span><h2>Keep reading</h2><a href="/guides/">All ${GUIDES.length} guides</a></header><div class="next-grid">${related.map(card).join('')}</div></section>`, { path, image: thumb(g), type: 'article', ld, cls: 'doc mguide', progress: true }));
 }
 
 // retired thin posts: a noindex page at each old URL that sends readers (and Google) to the closest live guide

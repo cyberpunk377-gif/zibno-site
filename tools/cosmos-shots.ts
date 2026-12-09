@@ -22,7 +22,14 @@ if (!only || only === 'd') {
   }
   await d.goto(U + '/guides/mobile-gyroscope-aiming-guide.html'); await Bun.sleep(3000);
   await d.screenshot({ path: `${out}/d_guide.png` });
-  await d.evaluate(() => scrollTo({ top: 1100, behavior: 'instant' })); await Bun.sleep(2000);
+  await d.evaluate(() => scrollTo({ top: 1100, behavior: "instant" })); await Bun.sleep(2000);
+  await d.screenshot({ path: `${out}/d_guide2.png` });
+  await d.evaluate(() => scrollTo({ top: document.querySelector(".faq").getBoundingClientRect().top + scrollY - 120, behavior: "instant" })); await Bun.sleep(2000);
+  await d.screenshot({ path: `${out}/d_guide3.png` });
+  await d.evaluate(() => scrollTo({ top: document.querySelector(".next").getBoundingClientRect().top + scrollY - 90, behavior: "instant" })); await Bun.sleep(2000);
+  const nc = (await d.locator(".next-grid .card").nth(1).boundingBox())!; await d.mouse.move(nc.x + nc.width / 2, nc.y + 120); await Bun.sleep(1500);
+  await d.screenshot({ path: `${out}/d_next.png` });
+  await d.goto(U + "/guides/mobile-gyroscope-aiming-guide.html"); await Bun.sleep(300);
   await d.screenshot({ path: `${out}/d_guide2.png` });
   await d.goto(U + '/guides/'); await Bun.sleep(3000);
   await d.screenshot({ path: `${out}/d_index.png` });
@@ -35,6 +42,9 @@ if (!only || only === 'p') {
   console.log('phone overflow:', await ph.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'fps', await fps(ph));
   await ph.evaluate(() => scrollTo({ top: 1300, behavior: 'instant' })); await Bun.sleep(2200);
   await ph.screenshot({ path: `${out}/p_s1.png` });
+  await ph.goto(U + "/guides/mobile-gyroscope-aiming-guide.html"); await Bun.sleep(3500);
+  await ph.screenshot({ path: `${out}/p_guide.png` });
+  console.log("phone guide overflow:", await ph.evaluate(() => document.documentElement.scrollWidth - innerWidth));
 }
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 await b.close(); proc.kill();
