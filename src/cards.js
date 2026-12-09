@@ -1,28 +1,39 @@
 // The one small script every page loads. Everything here is an enhancement: with JavaScript off, every
 // page still shows all its content, the nav is a scrolling row and the videos show the pinned set.
-//   1. light / dark switch (remembered per browser)
+//   1. hero: the ZIBNO letters and the solar system follow the pointer and drift apart as you scroll
 //   2. phone menu
 //   3. header shadow once the page scrolls
 //   4. reading progress + "on this page" highlight on guides
 //   5. fade-in of cards as they scroll into view
 //   6. homepage video tabs
+//   7. cards tilt toward the pointer with a moving glare
+// (the galaxy itself is src/cosmos.js)
 
 const root = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-// ---------------------------------------------------------------- 1. theme
+// ---------------------------------------------------------------- 1. hero
 {
-  const KEY = 'zibno-theme';
-  const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  const label = (btn) => btn.setAttribute('aria-label', dark() ? 'Switch to light mode' : 'Switch to dark mode');
-  for (const btn of document.querySelectorAll('.theme-btn')) {
-    label(btn);
-    btn.addEventListener('click', () => {
-      const next = dark() ? 'light' : 'dark';
-      root.dataset.theme = next;
-      try { localStorage.setItem(KEY, next); } catch { /* private mode: the choice lasts this page only */ }
-      label(btn);
-    });
+  const hero = document.querySelector('.hero');
+  if (hero && !reduced) {
+    const t = { x: 0, y: 0 }, c = { x: 0, y: 0 };
+    let hp = -1;
+    if (fine) addEventListener('pointermove', (e) => { t.x = (e.clientX / innerWidth) * 2 - 1; t.y = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
+    const frame = (now) => {
+      requestAnimationFrame(frame);
+      if (!fine) { t.x = Math.sin(now / 2600) * 0.5; t.y = Math.cos(now / 3400) * 0.3; }
+      c.x += (t.x - c.x) * 0.06; c.y += (t.y - c.y) * 0.06;
+      const p = clamp(scrollY / (hero.offsetHeight * 0.9), 0, 1);
+      if (p >= 1 && hp >= 1) return; // hero is off screen: nothing to move
+      hp = p;
+      hero.style.setProperty('--mx', c.x.toFixed(4));
+      hero.style.setProperty('--cx', c.x.toFixed(4));
+      hero.style.setProperty('--cy', c.y.toFixed(4));
+      hero.style.setProperty('--hp', p.toFixed(4));
+    };
+    requestAnimationFrame(frame);
   }
 }
 
@@ -68,7 +79,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- 5. reveal on scroll
 if (!reduced && 'IntersectionObserver' in window) {
-  const items = document.querySelectorAll('.glist > a, .desk, .game, .numbers div, .facts li, .finder, .letter');
+  const items = document.querySelectorAll('.glist > a, .desk, .game, .facts li, .finder, .letter, .lead, .latest-list, .rubric');
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
   }, { rootMargin: '0px 0px -8% 0px' });
@@ -96,3 +107,39 @@ if (!reduced && 'IntersectionObserver' in window) {
     if (title) title.textContent = game === 'all' ? 'Most watched' : `${tab.textContent} videos`;
   });
 }
+
+// ---------------------------------------------------------------- 7. tilt cards toward the pointer
+if (fine && !reduced) {
+  for (const el of document.querySelectorAll('.glist > a, .desk, .game, .lead > a, .latest-list, .facts li, .side-card')) {
+    el.classList.add('tilt');
+    let raf = 0;
+    el.addEventListener('pointermove', (e) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const r = el.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+        const k = clamp(320 / Math.max(r.width, r.height), 0.3, 1); // big panels tilt less
+        el.classList.add('is-live');
+        el.style.setProperty('--ry', `${((px - 0.5) * 12 * k).toFixed(2)}deg`);
+        el.style.setProperty('--rx', `${((0.5 - py) * 10 * k).toFixed(2)}deg`);
+        el.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
+        el.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
+      });
+    });
+    el.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(raf);
+      el.classList.remove('is-live');
+      el.style.setProperty('--rx', '0deg');
+      el.style.setProperty('--ry', '0deg');
+    });
+  }
+}
+
+// once a card has finished flying in, hand its transform back to the tilt
+document.addEventListener('transitionend', (e) => {
+  const el = e.target;
+  if (e.propertyName === 'transform' && el.classList?.contains('reveal') && el.classList.contains('is-in')) {
+    el.classList.remove('reveal', 'is-in');
+    el.style.transitionDelay = '';
+  }
+});

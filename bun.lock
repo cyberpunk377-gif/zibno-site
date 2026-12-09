@@ -7,8 +7,10 @@
       "dependencies": {
         "@fontsource-variable/archivo": "^5.2.0",
         "@fontsource-variable/fraunces": "5.2.8",
+        "@fontsource-variable/manrope": "^5.3.2",
         "@fontsource-variable/sora": "^5.3.0",
         "@fontsource-variable/source-serif-4": "5.2.9",
+        "@fontsource-variable/syne": "^5.3.1",
         "@fontsource-variable/unbounded": "^5.3.0",
         "@fontsource/anton": "^5.3.0",
         "@fontsource/archivo": "^5.2.0",
@@ -31,9 +33,13 @@
 
     "@fontsource-variable/fraunces": ["@fontsource-variable/fraunces@5.2.8", "", {}, "sha512-dQYLYcmyrTqIjN+f5XM6hLUkIvj7OTuGfKET+2uyJ2fIe7LFmdbyDprymjAVvrDhOwc9lzibJbqaFdKk96S3oA=="],
 
+    "@fontsource-variable/manrope": ["@fontsource-variable/manrope@5.3.2", "", {}, "sha512-j5bkPIJfdCdwLbeqxTn+/eCWEA5MYDC47nQTQI55OaXT6JfjjeHZpSkFpVsEVHaZC9DU63RITWnw0UDoro6raw=="],
+
     "@fontsource-variable/sora": ["@fontsource-variable/sora@5.3.0", "", {}, "sha512-h8kHta4Z8SkfUGeI82TUy1n3rbrKpBRGwuk4t4qCwto5oEHxlbOFD2yGP+Df5fbmTXwKGn+o667vYp0E4K8Whw=="],
 
     "@fontsource-variable/source-serif-4": ["@fontsource-variable/source-serif-4@5.2.9", "", {}, "sha512-PPcxjLFk/fS0WHg79pDM2YNvz61kC+oYZ5cWZZyCS0DHpJncmuYOuiZAsvj4tDxlWPBEvxxcRLQQNmSaRbPkqw=="],
+
+    "@fontsource-variable/syne": ["@fontsource-variable/syne@5.3.1", "", {}, "sha512-vsLN6OSEUqKJ9xHf5SRUeD7Q+3GQGjxoQUFwX2s9ARtQe6yiCayfhITJVFJ+KAINdxcwM1SbFyMhyFTIPuGjmQ=="],
 
     "@fontsource-variable/unbounded": ["@fontsource-variable/unbounded@5.3.0", "", {}, "sha512-ea565Ncn4r7gPdBEHcmaF31V11hDfkL7b/JCklLobQbMfbu2ZZQrVWNgdeEFWFLqNh36yhieZWOgxdAnMTzrLg=="],
 
