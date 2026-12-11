@@ -1,11 +1,8 @@
 // Writes every page of the site as static HTML (real text in the HTML, for search and AdSense):
-// the homepage, the guides, the guides index, game category pages, the settings glossary, the screen translator,
+// the homepage, the guides, the guides index, game category pages, the settings glossary,
 // about, contact, privacy, terms, 404, the search index, sitemap and robots.
 //   bun tools/build-pages.js
 // SITE_URL=https://yourdomain.com bun tools/build-pages.js  -> also writes sitemap.xml + robots.txt with the real address
-// TRANSLATE_API=...  -> where the translator page sends screenshots. Default: the live Worker at api.zibnogaming.com
-//                       (it also accepts localhost). TRANSLATE_API=/api/translate uses the Vite dev server's
-//                       replay of tools/translate-mock.json instead, for offline tests.
 import { GUIDES } from '../content/guides.js';
 import { ARCHIVED_GUIDES } from '../content/archived-guides.js';
 import { GAMES as VIDEO_GAMES, VIDEOS } from '../src/videos.js';
@@ -13,7 +10,6 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const SITE_URL = (process.env.SITE_URL || '').replace(/\/$/, '');
 const EMAIL = process.env.CONTACT_EMAIL || ''; // shown on the privacy, about, contact and terms pages when set
-const TRANSLATE_API = process.env.TRANSLATE_API || 'https://api.zibnogaming.com/translate';
 const YT = 'https://www.youtube.com/@Zibnoofficial';
 const SOCIAL = [['YouTube', '@Zibnoofficial', YT], ['X (Twitter)', '@zibnoapex', 'https://twitter.com/zibnoapex'], ['Telegram', 't.me/zibnoofficial', 'https://t.me/zibnoofficial'], ['TikTok', '@zibnoofficial', 'https://www.tiktok.com/@zibnoofficial']];
 const STATS = { subs: '6.9K', videos: '682', top: '91K' }; // channel numbers, update by hand
@@ -50,7 +46,7 @@ const CATEGORIES = [
 ];
 const catOf = (game) => CATEGORIES.find((c) => c.game === game);
 
-const NAV = [['Guides', '/guides/'], ['Translator', '/translate.html'], ['Settings', '/guides/settings-glossary.html'], ['Videos', '/#videos'], ['Games', '/#games'], ['About', '/about.html']];
+const NAV = [['Guides', '/guides/'], ['Settings', '/guides/settings-glossary.html'], ['Videos', '/#videos'], ['Games', '/#games'], ['About', '/about.html']];
 
 // ---------------------------------------------------------------- page shell
 // the Zibno mark: the channel's tilted mint-green Z with a black outline, as a vector (header, footer, favicon)
@@ -106,9 +102,9 @@ ${ld.map(ldTag).join('\n')}
 <main id="main">${cls === 'doc' ? `<div class="narrow">${main}</div>` : cls === 'list' ? `<div class="wrap">${main}</div>` : main}</main>
 <footer class="foot">
 <div class="wrap foot-in">
-<div><a class="logo" href="/" aria-label="Zibno home">${MARK}<span>Zibno</span></a><p>Mobile shooter guides, every settings menu in English, and a free screen translator for Chinese games.</p></div>
+<div><a class="logo" href="/" aria-label="Zibno home">${MARK}<span>Zibno</span></a><p>Mobile shooter guides, every settings menu in English, videos and free games.</p></div>
 <div><h3>Guides</h3><ul><li><a href="/guides/">All guides</a></li>${CATEGORIES.map((c) => `<li><a href="/guides/${c.slug}.html">${esc(c.game)}</a></li>`).join('')}<li><a href="/guides/settings-glossary.html">Settings glossary</a></li></ul></div>
-<div><h3>Tools and play</h3><ul><li><a href="/translate.html">Screen translator</a></li><li><a href="/play/orbit-hop/index.html">Orbit Hop</a></li><li><a href="/play/voltlane/index.html">Voltlane</a></li><li><a href="/#videos">Videos</a></li></ul></div>
+<div><h3>Tools and play</h3><ul><li><a href="/play/orbit-hop/index.html">Orbit Hop</a></li><li><a href="/play/voltlane/index.html">Voltlane</a></li><li><a href="/#videos">Videos</a></li></ul></div>
 <div><h3>Zibno</h3><ul><li><a href="/about.html">About</a></li><li><a href="/contact.html">Contact</a></li>${SOCIAL.map(([n, , h]) => `<li>${ext(h, n)}</li>`).join('')}<li><a href="/privacy.html">Privacy</a></li><li><a href="/terms.html">Terms</a></li></ul></div>
 </div>
 <p class="wrap legal">© ${YEAR} Zibno. Zibno is an independent creator and is not affiliated with or endorsed by Riot Games, Tencent, TiMi, Electronic Arts or Respawn. Game names and images belong to their owners. Some links on this site are affiliate links; I may earn a commission at no cost to you.</p>
@@ -168,7 +164,6 @@ ${g.body.map(block).join('\n')}
   : !g.body.some(([t]) => t === 'src') ? 'Written by Zibno, based on my video. Settings can change with game updates.'
   : g.video && !g.relatedVideo ? 'Written by Zibno, based on my video, with extra research from the sources listed above. Settings can change with game updates.'
   : 'Written by Zibno from the sources listed above. I update this page when something official changes.'}</p>
-${/settings/.test(g.slug) ? '<p class="tip"><b>Menus still in Chinese?</b> Take a screenshot and drop it into the <a href="/translate.html">screen translator</a>: every label comes back in English.</p>' : ''}
 ${authorBox}
 </article>
 </div>
@@ -248,48 +243,10 @@ writeFileSync('guides/settings-glossary.html', page('Mobile shooter settings glo
 <header class="phead"><p class="crumb"><a href="/">Home</a> / <a href="/guides/">Guides</a> / Settings glossary</p><h1>Settings glossary</h1>
 <p class="lede">${GLOSSARY.length} settings from ${glossGames.join(', ').replace(/, ([^,]*)$/, ' and $1')}, explained in plain English. Type a setting name, or part of what it does.</p>
 <div class="listfind"><label class="finder-box">${ICON.search}<input type="search" id="gq" placeholder="gyroscope, walk, smart fire…" aria-label="Search the settings glossary" autocomplete="off"><small id="gcount" aria-live="polite"></small></label></div>
-<div class="chips">${glossGames.map((game) => `<a class="chip" href="#${slugify(game)}">${esc(game)} <i>${GLOSSARY.filter((e) => e.game === game).length}</i></a>`).join('')}<a class="chip" href="/translate.html">Not here? Translate a screenshot</a></div></header>
+<div class="chips">${glossGames.map((game) => `<a class="chip" href="#${slugify(game)}">${esc(game)} <i>${GLOSSARY.filter((e) => e.game === game).length}</i></a>`).join('')}</div></header>
 ${glossGames.map((game) => `<section class="gloss" id="${slugify(game)}"><h2>${esc(game)}</h2><dl>${GLOSSARY.filter((e) => e.game === game).sort((a, b) => a.term.localeCompare(b.term)).map((e) => `<div class="gitem"><dt>${esc(e.term)}</dt><dd>${inline(cap(e.text))} <a class="gsrc" href="/guides/${e.guide.slug}.html${e.sec ? `#${slugify(e.sec)}` : ''}">Read more: ${esc(e.guide.title)}${e.sec ? ` › ${esc(e.sec)}` : ''}</a></dd></div>`).join('')}</dl></section>`).join('\n')}
-<p class="back" id="gnone" hidden>No setting matches that. Try a shorter word, <a href="/translate.html">translate a screenshot</a>, or <a href="/guides/">browse all guides</a>.</p>`, { path: '/guides/settings-glossary.html', cls: 'list', ld: [{ '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: 'Mobile shooter settings glossary', url: abs('/guides/settings-glossary.html'),
+<p class="back" id="gnone" hidden>No setting matches that. Try a shorter word, or <a href="/guides/">browse all guides</a>.</p>`, { path: '/guides/settings-glossary.html', cls: 'list', ld: [{ '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: 'Mobile shooter settings glossary', url: abs('/guides/settings-glossary.html'),
   hasDefinedTerm: GLOSSARY.map((e) => ({ '@type': 'DefinedTerm', name: e.term, description: plain(cap(e.text)), inDefinedTermSet: abs('/guides/settings-glossary.html') })) }] }));
-
-// ---------------------------------------------------------------- screen translator
-writeFileSync('translate.html', page('Game screen translator: Chinese game screenshots in English', 'Free tool: upload, drop or paste a screenshot of a Chinese mobile or PC game and every menu label comes back in English, drawn right on top of the Chinese.', `
-<div class="tr-page tr-app" id="tr-app">
-<header>
-<h1>Game screen translator</h1>
-<p>Chinese game screenshots, in English. Every label is translated in place, in the short style English game menus use.</p>
-</header>
-<label class="up" id="tr-up" for="tr-file">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-<b>Upload screenshot</b>
-<small>or drop or paste an image here</small>
-<input type="file" id="tr-file" accept="image/png,image/jpeg,image/webp,image/gif">
-</label>
-<div class="tr-view">
-<div class="stage" id="tr-stage">
-<div class="pic" id="tr-pic">
-<canvas id="tr-src" role="img" aria-label="Your screenshot"></canvas>
-<canvas id="tr-out" role="img" aria-label="Your screenshot with the Chinese text replaced by English"></canvas>
-</div>
-<div class="tr-status"><span class="spin"></span><span>Translating…</span></div>
-</div>
-<button type="button" class="tr-x" id="tr-x" aria-label="Close this screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-</div>
-<div class="tr-under"><span class="tr-mode" id="tr-mode" hidden></span><p class="tr-hint">Tap the picture to see the original.</p><button type="button" class="btn ghost tr-save" id="tr-save">Save image</button></div>
-<p class="tr-msg" id="tr-msg" role="status"></p>
-<section class="tr-hist" id="tr-hist" hidden aria-labelledby="tr-hist-title">
-<div class="tr-hhead"><h2 id="tr-hist-title">History</h2><button type="button" class="tr-clear" id="tr-clear">Clear all</button></div>
-<p class="tr-hnote">Your last 20 translations, saved only in this browser. Opening one does not upload it again.</p>
-<ul class="tr-hlist" id="tr-hlist"></ul>
-</section>
-<div class="tr-how">
-<div><b>1. Screenshot</b>Settings, store, lobby, events: any screen with Chinese text.</div>
-<div><b>2. Upload or paste</b>Drop the picture here, or press Ctrl V. Phones: tap Upload.</div>
-<div><b>3. Read it in English</b>Tap the result to flip back to the original and compare.</div>
-</div>
-</div>`, { path: '/translate.html', cls: 'tool', head: `<meta name="translate-api" content="${esc(TRANSLATE_API)}">\n`, script: '<script type="module" src="/src/translate.js"></script>\n',
-  ld: [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Game screen translator', url: abs('/translate.html'), applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, author: AUTHOR }] }));
 
 // ---------------------------------------------------------------- homepage
 {
@@ -300,24 +257,20 @@ writeFileSync('translate.html', page('Game screen translator: Chinese game scree
     ...CATEGORIES.map((c) => ({ name: c.game, href: `/guides/${c.slug}.html`, img: c.image, n: SORTED.filter((g) => g.game === c.game).length })),
     { name: 'More games', href: '/guides/', img: '/hero/card_apex.jpg', n: others.length },
   ];
-  const XL = [['画质', 'Graphics', 'Ultra'], ['陀螺仪', 'Gyroscope', 'On'], ['灵敏度', 'Sensitivity', '120'], ['开火按钮', 'Fire button', 'Tap']];
-  writeFileSync('index.html', page('Zibno: mobile shooter guides, settings in English and news', 'Mobile shooter guides by Zibno: download guides for China and beta releases, every settings menu translated into English, a free screen translator for Chinese games, and news for Valorant Mobile and Delta Force.', `
+  writeFileSync('index.html', page('Zibno: mobile shooter guides, settings in English and news', 'Mobile shooter guides by Zibno: download guides for China and beta releases, every settings menu translated into English, and news for Valorant Mobile and Delta Force.', `
 <section class="hero">
 <div class="wrap">
-<p class="eyebrow"><b>New</b>Translate any Chinese game screen</p>
+<p class="eyebrow"><b>${GUIDES.length}</b>guides, every settings menu in English</p>
 <h1>Mobile shooters, <em>in plain English.</em></h1>
-<p class="hero-dek">Guides, every settings menu translated, and a screen translator for games that launch in China first. Find what you need in seconds.</p>
+<p class="hero-dek">Download guides, every settings menu translated, and news for games that launch in China first. Find what you need in seconds.</p>
 ${finder('hq', 'Search a game, setting or guide…', true)}
-<div class="chips">${CATEGORIES.map((c) => `<a class="chip" href="/guides/${c.slug}.html">${esc(c.game)}</a>`).join('')}<a class="chip" href="/translate.html">Screen translator</a><a class="chip" href="/guides/settings-glossary.html">Settings glossary</a></div>
+<div class="chips">${CATEGORIES.map((c) => `<a class="chip" href="/guides/${c.slug}.html">${esc(c.game)}</a>`).join('')}<a class="chip" href="/guides/settings-glossary.html">Settings glossary</a></div>
 </div>
 </section>
 
 <section class="wrap sec reveal" aria-labelledby="tools-title">
 <h2 class="sr-only" id="tools-title">Tools</h2>
 <div class="tools">
-<a class="tool" href="/translate.html"><span class="tag">Free tool</span><h3>Screen translator</h3><p>Screenshot a Chinese game, drop it in, and every label comes back in English, right where it was.</p>
-<div class="demo" aria-hidden="true">${XL.map(([zh, en, v], i) => `<p><s style="--i:${i}">${zh}<span>${en}</span></s><em>${v}</em></p>`).join('')}</div>
-<span class="go">Translate a screenshot</span></a>
 <a class="tool" href="/guides/settings-glossary.html"><span class="tag">Look it up</span><h3>Settings glossary</h3><p>Every option from my settings guides, explained in one line each, with a link to the full guide.</p><span class="gloss-big">${GLOSSARY.length}</span><p>settings across ${glossGames.length} games</p><span class="go">Open the glossary</span></a>
 </div>
 </section>
@@ -360,7 +313,6 @@ ${finder('hq', 'Search a game, setting or guide…', true)}
 // ---------------------------------------------------------------- search index for the instant search
 // k: kind label, t: title, d: one line, u: link, x: extra words to match, w: weight
 const INDEX = [
-  { k: 'Tool', t: 'Screen translator', d: 'Translate a Chinese game screenshot into English', u: '/translate.html', x: 'translate chinese english screenshot ocr camera menu', w: 8 },
   { k: 'Tool', t: 'Settings glossary', d: `${GLOSSARY.length} settings explained in plain English`, u: '/guides/settings-glossary.html', x: 'settings options menu explained', w: 6 },
   ...CATEGORIES.map((c) => ({ k: 'Game', t: c.game, d: `${SORTED.filter((g) => g.game === c.game).length} guides`, u: `/guides/${c.slug}.html`, x: c.intro, w: 7 })),
   ...SORTED.map((g) => ({ k: g.news ? 'News' : 'Guide', t: g.title, d: g.description, u: `/guides/${g.slug}.html`, x: `${g.game} ${g.body.filter(([t]) => t === 'h2').map(([, v]) => plain(v)).join(' ')}`, w: 3 })),
@@ -405,15 +357,13 @@ writeFileSync('contact.html', page('Contact Zibno', 'How to contact Zibno for br
 <ul><li>I do not sell accounts, APKs, top-ups or game items, and I will never ask for your password or login codes.</li><li>Anyone messaging you as "Zibno" from another account is not me. My only accounts are the ones listed on this page.</li></ul>
 </div>`, { path: '/contact.html' }));
 
-writeFileSync('privacy.html', page('Privacy policy', 'How the Zibno website handles your data, cookies, advertising and screenshots sent to the screen translator.', `
+writeFileSync('privacy.html', page('Privacy policy', 'How the Zibno website handles your data, cookies and advertising.', `
 <header class="phead"><h1>Privacy policy</h1>
 <p class="lede">Last updated: 11 December 2026</p></header>
 <div class="prose">
 <p>This website (the "site") is run by Zibno, the creator of the Zibno Official YouTube channel. This page explains what data is collected when you visit and how it is used.</p>
 <h2>What I collect</h2>
 <p>The site has no accounts, sign-ups or forms, and I do not ask for or store your name, email or other personal details. Like every website, the hosting provider may keep standard server logs (such as IP address, browser type and the pages requested) for security and performance.</p>
-<h2 id="screen-translator">Screen translator</h2>
-<p>When you use the <a href="/translate.html">screen translator</a>, the screenshot you choose is sent from your browser to my server and from there to Google's Gemini API, which reads the text and translates it. I do not store your screenshots, and the translated picture is made in your browser. When that online service is busy, the translator switches to on-device mode: your browser downloads free open-source text-reading and translation models (from the jsDelivr and Hugging Face file servers) and reads and translates the screenshot on your own device, so the picture is not uploaded at all. In Chrome, the browser's own built-in translator may be used for that step. The translator's History list keeps your last 20 translations in your own browser's storage on your device; they are never uploaded, and you can delete them at any time with Clear all. Google processes the image under the ${ext('https://ai.google.dev/gemini-api/terms', 'Gemini API terms')}, which allow Google to use content sent through the free tier to improve its products. Please do not upload screenshots that show personal information, such as your account ID, phone number or payment details.</p>
 <h2>Cookies and advertising</h2>
 <p>This site may show ads from Google AdSense. Third-party vendors, including Google, use cookies to serve ads based on your previous visits to this site and other websites. Google's use of advertising cookies lets it and its partners show ads to you based on those visits.</p>
 <ul><li>You can turn off personalised ads in ${ext('https://www.google.com/settings/ads', 'Google Ads Settings')}.</li><li>You can opt out of some third-party vendors' cookies at ${ext('https://www.aboutads.info/choices/', 'aboutads.info')}.</li><li>When ads are switched on for this site, visitors from the EEA, UK and Switzerland will see a consent message from Google before any personalised ads are shown.</li></ul>
@@ -428,15 +378,13 @@ writeFileSync('privacy.html', page('Privacy policy', 'How the Zibno website hand
 <p>Questions about this policy: ${EMAIL ? `email <a href="mailto:${EMAIL}">${EMAIL}</a>, or ` : ''}message me on ${ext('https://t.me/zibnoofficial', 'Telegram')} or ${ext('https://twitter.com/zibnoapex', 'X')}.</p>
 </div>`, { path: '/privacy.html' }));
 
-writeFileSync('terms.html', page('Terms of use', 'The terms for using the Zibno website: guides, the screen translator, games, links and advertising.', `
+writeFileSync('terms.html', page('Terms of use', 'The terms for using the Zibno website: guides, games, links and advertising.', `
 <header class="phead"><h1>Terms of use</h1>
 <p class="lede">Last updated: 11 December 2026</p></header>
 <div class="prose">
 <p>By using this website (the "site") you agree to these terms. If you do not agree, please do not use the site.</p>
 <h2>Guides and information</h2>
 <p>The guides are written in good faith from my own videos and from official sources. Games change often, so settings, menus, release dates and requirements may be out of date by the time you read them. The guides are for general information only, and you use them at your own risk.</p>
-<h2>Screen translator</h2>
-<p>The screen translator uses machine translation, which can be wrong or miss text. Use it as a guide, not as an exact translation. Only upload screenshots you have the right to share, and see the <a href="/privacy.html#screen-translator">privacy policy</a> for how they are handled.</p>
 <h2>Third-party games, apps and services</h2>
 <p>Some guides explain how to use games, apps or services run by other companies, including versions released only in some regions. You are responsible for following the terms of those services and the laws where you live. I do not provide accounts, APKs, top-ups or game items.</p>
 <h2>Games on this site</h2>
@@ -457,11 +405,11 @@ writeFileSync('404.html', page('Page not found', 'This page does not exist.', `<
 const NL = String.fromCharCode(10);
 if (SITE_URL) {
   const newest = SORTED[0].updated || SORTED[0].date;
-  const urls = [['/', newest], ['/guides/', newest], ...CATEGORIES.map((c) => [`/guides/${c.slug}.html`, newest]), ['/translate.html'], ['/about.html'], ['/contact.html'], ['/privacy.html'], ['/terms.html'], ['/guides/settings-glossary.html', newest], ['/play/orbit-hop/'], ['/play/voltlane/'], ...GUIDES.map((g) => [`/guides/${g.slug}.html`, g.updated || g.date])];
+  const urls = [['/', newest], ['/guides/', newest], ...CATEGORIES.map((c) => [`/guides/${c.slug}.html`, newest]), ['/about.html'], ['/contact.html'], ['/privacy.html'], ['/terms.html'], ['/guides/settings-glossary.html', newest], ['/play/orbit-hop/'], ['/play/voltlane/'], ...GUIDES.map((g) => [`/guides/${g.slug}.html`, g.updated || g.date])];
   const body = urls.map(([u, d]) => `  <url><loc>${SITE_URL}${u}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}</url>`).join(NL);
   writeFileSync('public/sitemap.xml', ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', body, '</urlset>', ''].join(NL));
   writeFileSync('public/robots.txt', ['User-agent: *', 'Allow: /', `Sitemap: ${SITE_URL}/sitemap.xml`, ''].join(NL));
 } else {
   writeFileSync('public/robots.txt', ['User-agent: *', 'Allow: /', ''].join(NL));
 }
-console.log('wrote home +', GUIDES.length, 'guides +', CATEGORIES.length, 'categories + glossary (' + GLOSSARY.length + ' settings) + translator + index + about + contact + privacy + terms + 404 + search.json (' + INDEX.length + ')', EMAIL ? 'with email' : 'NO EMAIL', '| translator API:', TRANSLATE_API);
+console.log('wrote home +', GUIDES.length, 'guides +', CATEGORIES.length, 'categories + glossary (' + GLOSSARY.length + ' settings) + index + about + contact + privacy + terms + 404 + search.json (' + INDEX.length + ')', EMAIL ? 'with email' : 'NO EMAIL');
