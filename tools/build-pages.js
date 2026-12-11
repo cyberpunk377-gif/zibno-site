@@ -6,6 +6,7 @@
 import { GUIDES } from '../content/guides.js';
 import { ARCHIVED_GUIDES } from '../content/archived-guides.js';
 import { GAMES as VIDEO_GAMES, VIDEOS } from '../src/videos.js';
+import { HUB, TRACKER, PATCHES, LATEST, CHECKED } from '../content/hub.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const SITE_URL = (process.env.SITE_URL || '').replace(/\/$/, '');
@@ -16,9 +17,9 @@ const STATS = { subs: '6.9K', videos: '682', top: '91K' }; // channel numbers, u
 const YEAR = new Date().getFullYear();
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-// [[guide-slug|link text]] inside any text becomes an internal link
-const inline = (s) => esc(s).replace(/\[\[([a-z0-9-]+)\|([^\]]+)\]\]/g, (_, slug, text) => `<a href="/guides/${slug}.html">${text}</a>`);
-const plain = (s) => s.replace(/\[\[[a-z0-9-]+\|([^\]]+)\]\]/g, '$1');
+// [[guide-slug|link text]] inside any text becomes a link to that guide; [[/any/path.html|text]] links to that page
+const inline = (s) => esc(s).replace(/\[\[([a-z0-9-]+|\/[^|\]]+)\|([^\]]+)\]\]/g, (_, to, text) => `<a href="${to.startsWith('/') ? to : `/guides/${to}.html`}">${text}</a>`);
+const plain = (s) => s.replace(/\[\[(?:[a-z0-9-]+|\/[^|\]]+)\|([^\]]+)\]\]/g, '$1');
 const slugify = (s) => plain(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const block = ([t, v, x]) => {
   if (t === 'img') return `<figure class="gimg"><img src="${esc(v)}" alt="${esc(x || '')}" loading="lazy">${x ? `<figcaption>${esc(x)}</figcaption>` : ''}</figure>`;
@@ -44,9 +45,13 @@ const CATEGORIES = [
   { slug: 'fps-basics', game: 'FPS basics', image: '/covers/gyroscope.jpg',
     intro: 'Skills that work in every mobile shooter, whatever you play: gyroscope aiming, finger and claw layouts, sensitivity, and fixing lag, FPS drops and overheating.' },
 ];
+// games from the hub that are not in the list above get a category page too (High Energy Heroes, Ace Force 2)
+for (const h of HUB) if (!CATEGORIES.some((c) => c.slug === h.slug)) CATEGORIES.push({ slug: h.slug, game: h.game, image: h.image, intro: h.intro });
 const catOf = (game) => CATEGORIES.find((c) => c.game === game);
+const hubOf = (game) => HUB.find((h) => h.game === game);
+const playPath = (h) => `/guides/how-to-play-${h.slug}.html`;
 
-const NAV = [['Guides', '/guides/'], ['Settings', '/guides/settings-glossary.html'], ['Videos', '/#videos'], ['Games', '/#games'], ['About', '/about.html']];
+const NAV = [['Games', '/#games'], ['Guides', '/guides/'], ['Settings', '/guides/settings-glossary.html'], ['Release tracker', '/release-tracker.html'], ['Patch notes', '/patch-notes.html'], ['Videos', '/#videos']];
 
 // ---------------------------------------------------------------- page shell
 // the Zibno mark: the channel's tilted mint-green Z with a black outline, as a vector (header, footer, favicon)
@@ -60,7 +65,8 @@ const ICON = {
   menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
 };
 // set the saved theme before the first paint so there is no flash
-const THEME_BOOT = "try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}";
+// dark by default, like the channel; a saved light/dark choice wins
+const THEME_BOOT = "try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}";
 const finder = (id, placeholder, big = false) => `<div class="finder" role="search"><label class="finder-box"><span class="sr-only">Search Zibno</span>${ICON.search}<input id="${id}" type="search" placeholder="${placeholder}" autocomplete="off" spellcheck="false" aria-controls="${id}-r">${big ? '<kbd>/</kbd>' : ''}</label><ul class="results" id="${id}-r" role="listbox"></ul></div>`;
 
 // cls: home | guide | list | doc (doc = narrow prose column)
@@ -108,8 +114,8 @@ ${ld.map(ldTag).join('\n')}
 <footer class="foot">
 <div class="wrap foot-in">
 <div><a class="logo" href="/" aria-label="Zibno home">${MARK}<span>Zibno</span></a><p>Mobile shooter guides, every settings menu in English, videos and free games.</p></div>
-<div><h3>Guides</h3><ul><li><a href="/guides/">All guides</a></li>${CATEGORIES.map((c) => `<li><a href="/guides/${c.slug}.html">${esc(c.game)}</a></li>`).join('')}<li><a href="/guides/settings-glossary.html">Settings glossary</a></li></ul></div>
-<div><h3>Tools and play</h3><ul><li><a href="/play/orbit-hop/index.html">Orbit Hop</a></li><li><a href="/play/voltlane/index.html">Voltlane</a></li><li><a href="/#videos">Videos</a></li></ul></div>
+<div><h3>Guides</h3><ul><li><a href="/guides/">All guides</a></li>${CATEGORIES.map((c) => `<li><a href="/guides/${c.slug}.html">${esc(c.game)}</a></li>`).join('')}</ul></div>
+<div><h3>Tools and play</h3><ul><li><a href="/release-tracker.html">Release tracker</a></li><li><a href="/patch-notes.html">Patch notes</a></li><li><a href="/guides/settings-glossary.html">Settings glossary</a></li><li><a href="/play/orbit-hop/index.html">Orbit Hop</a></li><li><a href="/play/voltlane/index.html">Voltlane</a></li><li><a href="/#videos">Videos</a></li></ul></div>
 <div><h3>Zibno</h3><ul><li><a href="/about.html">About</a></li><li><a href="/contact.html">Contact</a></li>${SOCIAL.map(([n, , h]) => `<li>${ext(h, n)}</li>`).join('')}<li><a href="/privacy.html">Privacy</a></li><li><a href="/terms.html">Terms</a></li></ul></div>
 </div>
 <p class="wrap legal">© ${YEAR} Zibno. Zibno is an independent creator and is not affiliated with or endorsed by Riot Games, Tencent, TiMi, Electronic Arts or Respawn. Game names and images belong to their owners. Some links on this site are affiliate links; I may earn a commission at no cost to you.</p>
@@ -217,16 +223,6 @@ writeFileSync('guides/index.html', page('Mobile shooter guides and news', 'Setti
 <div class="grid" id="glist">${SORTED.map(card).join('')}</div>
 <p class="back" id="lnone" hidden>No guide matches that. Try the <a href="/guides/settings-glossary.html">settings glossary</a> or the search at the top.</p>`, { path: '/guides/', cls: 'list', ld: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Zibno guides', hasPart: SORTED.map((g) => ({ '@type': 'Article', headline: g.title, url: abs(`/guides/${g.slug}.html`) })) }] }));
 
-for (const c of CATEGORIES) {
-  const list = SORTED.filter((g) => g.game === c.game);
-  const path = `/guides/${c.slug}.html`;
-  writeFileSync(`guides/${c.slug}.html`, page(`${c.game} guides`, `${c.game} guides by Zibno: ${list.length} guides on settings in English, downloads and news.`, `
-<header class="phead"><p class="crumb"><a href="/">Home</a> / <a href="/guides/">Guides</a> / ${esc(c.game)}</p><h1>${esc(c.game)}</h1>
-<p class="lede">${esc(c.intro)}</p></header>
-<div class="grid">${list.map(card).join('')}</div>
-<p class="back"><a href="/guides/">See all ${GUIDES.length} guides</a></p>`, { path, image: c.image, cls: 'list', ld: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${c.game} guides`, hasPart: list.map((g) => ({ '@type': 'Article', headline: g.title, url: abs(`/guides/${g.slug}.html`) })) }] }));
-}
-
 // ---------------------------------------------------------------- settings glossary
 // every setting explained in the settings guides, in one searchable page, each linking back to its section
 const GLOSSARY = [];
@@ -243,6 +239,7 @@ for (const g of GUIDES.filter((x) => /settings/.test(x.slug))) {
   }
 }
 const glossGames = [...new Set(GLOSSARY.map((e) => e.game))];
+const GLOSSARY_GAMES = new Set(glossGames);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 writeFileSync('guides/settings-glossary.html', page('Mobile shooter settings glossary', `${GLOSSARY.length} settings from Valorant Mobile, Delta Force Mobile and High Energy Heroes explained in plain English, with a search box and a link to the full guide for each one.`, `
 <header class="phead"><p class="crumb"><a href="/">Home</a> / <a href="/guides/">Guides</a> / Settings glossary</p><h1>Settings glossary</h1>
@@ -253,41 +250,113 @@ ${glossGames.map((game) => `<section class="gloss" id="${slugify(game)}"><h2>${e
 <p class="back" id="gnone" hidden>No setting matches that. Try a shorter word, or <a href="/guides/">browse all guides</a>.</p>`, { path: '/guides/settings-glossary.html', cls: 'list', ld: [{ '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: 'Mobile shooter settings glossary', url: abs('/guides/settings-glossary.html'),
   hasDefinedTerm: GLOSSARY.map((e) => ({ '@type': 'DefinedTerm', name: e.term, description: plain(cap(e.text)), inDefinedTermSet: abs('/guides/settings-glossary.html') })) }] }));
 
+// ---------------------------------------------------------------- shared hub pieces
+const statusBadge = (h) => `<span class="status s-${h.status}">${esc(h.statusText)}</span>`;
+const toHref = (g) => (!g ? '' : g.startsWith('hub:') ? `/guides/${g.slice(4)}.html` : `/guides/${g}.html`);
+const toLabel = (g) => (!g ? '' : g.startsWith('hub:') ? `${CATEGORIES.find((c) => c.slug === g.slice(4)).game} guides` : GUIDES.find((x) => x.slug === g).title);
+for (const [id, , , , g] of LATEST) if (g && !(g.startsWith('hub:') ? CATEGORIES.some((c) => c.slug === g.slice(4)) : GUIDES.some((x) => x.slug === g))) throw new Error(`video ${id} links to missing ${g}`);
+for (const h of HUB) for (const g of h.settings) if (!GUIDES.some((x) => x.slug === g)) throw new Error(`${h.game} settings guide ${g} is missing`);
+for (const p of PATCHES) if (p.guide && !GUIDES.some((x) => x.slug === p.guide)) throw new Error(`patch ${p.title} links to missing guide ${p.guide}`);
+const PLAY_BTN = '<i class="yt" aria-hidden="true"></i>';
+// a video card: the picture and title open YouTube, the line under it opens the matching guide
+const latestCard = ([id, date, title, game, g]) => `<article class="card vcard"><a class="vthumb" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><figure><img src="/videos/${id}.jpg" alt="" loading="lazy" width="640" height="360"></figure></a><span class="card-body"><span class="tag">${esc(game)}</span><a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><b>${esc(title)}</b></a><em>${longDate(date)}</em>${g ? `<a class="vguide" href="${toHref(g)}">Guide: ${esc(toLabel(g))}</a>` : ''}</span></article>`;
+const patchItem = (p, withGame = true) => `<article class="patch" id="${slugify(`${p.game} ${p.date}`)}"><header><time datetime="${p.date}">${longDate(p.date)}</time>${withGame ? `<span class="tag">${esc(p.game)}</span>` : ''}<span class="pfrom">${p.official ? 'Official patch notes' : 'Reported, not yet in official notes'}</span></header><h3>${esc(p.title)}</h3><ul>${p.items.map((i) => `<li>${inline(i)}</li>`).join('')}</ul><p class="psrc">Source: ${p.src.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(l)}</a>`).join(' · ')}${p.guide ? ` · <a href="/guides/${p.guide}.html">My full guide</a>` : ''}</p></article>`;
+const gameVideos = (game) => [...LATEST.filter((v) => v[3] === game).map(latestCard), ...VIDEOS.filter(([, k]) => VIDEO_GAMES[k] === game).slice(0, 4).map(([id, , title, views]) => `<a class="card" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><figure><img src="/videos/${id}.jpg" alt="" loading="lazy" width="640" height="360"></figure><span class="card-body"><span class="tag">Most watched</span><b>${esc(title)}</b><em>${views} views</em></span></a>`)];
+
+// ---------------------------------------------------------------- game hubs (one page per game)
+for (const c of CATEGORIES) {
+  const list = SORTED.filter((g) => g.game === c.game);
+  const path = `/guides/${c.slug}.html`;
+  const h = hubOf(c.game);
+  const settings = h ? h.settings.map((s) => GUIDES.find((g) => g.slug === s)) : [];
+  const patches = PATCHES.filter((p) => p.game === c.game);
+  const vids = gameVideos(c.game);
+  const inGloss = (game) => GLOSSARY_GAMES.has(game);
+  writeFileSync(`guides/${c.slug}.html`, page(h ? `${c.game}: how to play, settings in English and updates` : `${c.game} guides`, h ? `${c.game} hub by Zibno: ${h.line} How to download and log in, every settings menu in English, patch notes and videos.` : `${c.game} guides by Zibno: ${list.length} guides.`, `
+<header class="phead hubhead"><p class="crumb"><a href="/">Home</a> / <a href="/#games">Games</a> / ${esc(c.game)}</p>
+<h1>${esc(c.game)}</h1>
+${h ? `<p class="hubline">${statusBadge(h)}<span>${esc(h.line)}</span></p>` : ''}
+<p class="lede">${esc(c.intro)}</p>
+${h ? `<div class="actions">${h.play ? `<a class="btn green" href="${playPath(h)}">How to play</a>` : ''}${settings.length ? `<a class="btn ghost" href="#settings">Settings in English</a>` : ''}${patches.length ? `<a class="btn ghost" href="#updates">Patch notes</a>` : ''}${vids.length ? `<a class="btn ghost" href="#videos">Videos</a>` : ''}</div>` : ''}
+</header>
+${settings.length ? `<section class="sec tight" id="settings"><header class="sec-head"><div><h2>Settings in English</h2><p>Every menu translated, with what each option does.</p></div>${inGloss(c.game) ? `<a class="more" href="/guides/settings-glossary.html#${slugify(c.game)}">Search the glossary</a>` : ''}</header><div class="grid">${settings.map(card).join('')}</div></section>` : ''}
+${patches.length ? `<section class="sec tight" id="updates"><header class="sec-head"><div><h2>Latest updates</h2><p>Each update in a few lines, with the source.</p></div><a class="more" href="/patch-notes.html">All patch notes</a></header><div class="patches">${patches.slice(0, 3).map((p) => patchItem(p, false)).join('')}</div></section>` : ''}
+${vids.length ? `<section class="sec tight" id="videos"><header class="sec-head"><div><h2>Videos</h2><p>From the Zibno channel.</p></div>${ext(`${YT}/videos`, '<span class="more">All videos</span>')}</header><div class="grid vids">${vids.slice(0, 6).join('')}</div></section>` : ''}
+<section class="sec tight" id="guides"><header class="sec-head"><h2>All ${esc(c.game)} guides</h2></header>
+<div class="grid">${list.map(card).join('')}</div></section>
+<p class="back"><a href="/guides/">See all ${GUIDES.length} guides</a></p>`, { path, image: c.image, cls: 'list', ld: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${c.game} guides`, hasPart: list.map((g) => ({ '@type': 'Article', headline: g.title, url: abs(`/guides/${g.slug}.html`) })) }] }));
+}
+
+// ---------------------------------------------------------------- how to play, one page per game
+for (const h of HUB.filter((x) => x.play)) {
+  const path = playPath(h);
+  if (GUIDES.some((g) => `/guides/${g.slug}.html` === path)) throw new Error(`${path} clashes with a guide`);
+  for (const [, slug] of JSON.stringify(h.play).matchAll(/\[\[([a-z0-9-]+)\|/g)) if (!GUIDES.some((o) => o.slug === slug)) throw new Error(`how to play ${h.game} links to missing guide ${slug}`);
+  const toc = h.play.filter(([t]) => t === 'h2').map(([, v]) => [slugify(v), plain(v)]);
+  writeFileSync(`guides/how-to-play-${h.slug}.html`, page(`How to play ${h.game}: download, login and lag fixes`, `How to play ${h.game}: ${h.line} Official download, login and real-name rules, and how to fix lag, in plain English.`, `
+<header class="phead"><p class="crumb"><a href="/">Home</a> / <a href="/guides/${h.slug}.html">${esc(h.game)}</a> / How to play</p>
+<h1>How to play ${esc(h.game)}</h1>
+<p class="hubline">${statusBadge(h)}<span>${esc(h.line)}</span></p>
+<p class="steps">${toc.map(([id, t], i) => `<a href="#${id}"><b>${i + 1}</b>${esc(t)}</a>`).join('')}</p>
+</header>
+<article class="prose">
+${h.play.map(block).join('\n')}
+${block(['src', h.src])}
+<p class="by">Checked on ${longDate(CHECKED)}. I only list official downloads and logins. Rules and menus can change with updates, so <a href="/contact.html#corrections">tell me</a> if something here is out of date.</p>
+</article>`, { path, image: h.image, type: 'article', ld: [{ '@context': 'https://schema.org', '@type': 'HowTo', name: `How to play ${h.game}`, step: toc.map(([, t], i) => ({ '@type': 'HowToStep', position: i + 1, name: t })) }] }));
+}
+
 // ---------------------------------------------------------------- homepage
 {
   const vid = ([id, game, title, views, top]) => `<a class="card" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" data-game="${game}"${top ? '' : ' data-extra hidden'}><figure><img src="/videos/${id}.jpg" alt="" loading="lazy" width="640" height="360"></figure><span class="card-body"><span class="tag">${esc(VIDEO_GAMES[game])}</span><b>${esc(title)}</b><em>${views} views</em></span></a>`;
   const vgames = [...new Set(VIDEOS.map((v) => v[1]))];
-  const others = SORTED.filter((g) => !catOf(g.game));
-  const tiles = [
-    ...CATEGORIES.map((c) => ({ name: c.game, href: `/guides/${c.slug}.html`, img: c.image, n: SORTED.filter((g) => g.game === c.game).length })),
-    { name: 'More games', href: '/guides/', img: '/hero/card_apex.jpg', n: others.length },
-  ];
-  writeFileSync('index.html', page('Zibno: mobile shooter guides, settings in English and news', 'Mobile shooter guides by Zibno: download guides for China and beta releases, every settings menu translated into English, and news for Valorant Mobile and Delta Force.', `
+  const [nid, ndate, ntitle, ngame, nguide] = LATEST[0];
+  const gcard = (h) => {
+    const n = SORTED.filter((g) => g.game === h.game).length;
+    const hasPatch = PATCHES.some((p) => p.game === h.game);
+    const links = [h.play && ['How to play', playPath(h)], h.settings.length && ['Settings', `/guides/${h.slug}.html#settings`], hasPatch && ['Updates', `/guides/${h.slug}.html#updates`], ['All guides', `/guides/${h.slug}.html#guides`]].filter(Boolean);
+    return `<article class="gcard"><a class="gcover" href="/guides/${h.slug}.html" style="--img:url(${h.image})">${statusBadge(h)}<b>${esc(h.game)}</b><span>${n} guide${n === 1 ? '' : 's'}</span></a><p>${esc(h.line)}</p><nav class="glinks" aria-label="${esc(h.game)}">${links.map(([t, u]) => `<a href="${u}">${t}</a>`).join('')}</nav></article>`;
+  };
+  writeFileSync('index.html', page('Zibno: China-first mobile shooters in plain English', 'How to play the mobile shooters that launch in China first, every settings menu in English, a release tracker and patch notes for Valorant Mobile, Delta Force and High Energy Heroes, by Zibno.', `
 <section class="hero">
 <div class="wrap">
-<p class="eyebrow"><b>${GUIDES.length}</b>guides, every settings menu in English</p>
-<h1>Mobile shooters, <em>in plain English.</em></h1>
-<p class="hero-dek">Download guides, every settings menu translated, and news for games that launch in China first. Find what you need in seconds.</p>
+<p class="eyebrow"><b>${HUB.length}</b>games, every settings menu in English</p>
+<h1>China-first shooters, <em>in plain English.</em></h1>
+<p class="hero-dek">How to play the mobile shooters that launch in China first, every settings menu translated, release dates and patch notes. Find your game in one tap.</p>
 ${finder('hq', 'Search a game, setting or guide…', true)}
-<div class="chips">${CATEGORIES.map((c) => `<a class="chip" href="/guides/${c.slug}.html">${esc(c.game)}</a>`).join('')}<a class="chip" href="/guides/settings-glossary.html">Settings glossary</a></div>
+<div class="chips">${HUB.map((h) => `<a class="chip" href="/guides/${h.slug}.html">${esc(h.game)}</a>`).join('')}<a class="chip" href="/release-tracker.html">Release tracker</a></div>
 </div>
 </section>
 
-<section class="wrap sec reveal" aria-labelledby="tools-title">
-<h2 class="sr-only" id="tools-title">Tools</h2>
-<div class="tools">
-<a class="tool" href="/guides/settings-glossary.html"><span class="tag">Look it up</span><h3>Settings glossary</h3><p>Every option from my settings guides, explained in one line each, with a link to the full guide.</p><span class="gloss-big">${GLOSSARY.length}</span><p>settings across ${glossGames.length} games</p><span class="go">Open the glossary</span></a>
-</div>
+<section class="wrap sec tight reveal" aria-labelledby="new-title">
+<article class="newvid"><a class="vthumb" href="https://www.youtube.com/watch?v=${nid}" target="_blank" rel="noopener"><img src="/videos/${nid}.jpg" alt="" width="640" height="360" fetchpriority="high"><i class="yt" aria-hidden="true"></i></a>
+<div><span class="tag">New on the channel · ${longDate(ndate)}</span><h2 id="new-title">${esc(ntitle)}</h2>
+<div class="actions">${ext(`https://www.youtube.com/watch?v=${nid}`, 'Watch on YouTube').replace('<a ', '<a class="btn green" ')}${nguide ? `<a class="btn ghost" href="${toHref(nguide)}" title="${esc(toLabel(nguide))}">Read the guide</a>` : ''}</div></div></article>
+</section>
+
+<section class="wrap sec reveal" id="games" aria-labelledby="games-title">
+<header class="sec-head"><div><h2 id="games-title">Pick your game</h2><p>How to play, settings in English and the latest updates, one page per game.</p></div><a class="more" href="/guides/fps-basics.html">FPS basics for every game</a></header>
+<div class="gcards">${HUB.map(gcard).join('')}</div>
+</section>
+
+<section class="wrap sec reveal" aria-labelledby="track-title">
+<header class="sec-head"><div><h2 id="track-title">Release tracker</h2><p>When China-first games come out worldwide. Official dates only.</p></div><a class="more" href="/release-tracker.html">Full tracker</a></header>
+<div class="tracker"><table><thead><tr><th>Game</th><th>China</th><th>Worldwide</th></tr></thead><tbody>${TRACKER.map((t) => `<tr><th scope="row">${esc(t.game)}</th><td>${esc(t.china || '—')}</td><td>${t.global ? esc(t.global) : '<span class="na">Not announced</span>'}</td></tr>`).join('')}</tbody></table></div>
+</section>
+
+<section class="wrap sec reveal" aria-labelledby="patch-title">
+<header class="sec-head"><div><h2 id="patch-title">Patch notes in English</h2><p>Each update in a few lines, with a link to the source.</p></div><a class="more" href="/patch-notes.html">All patch notes</a></header>
+<div class="patches">${PATCHES.slice(0, 2).map((p) => patchItem(p)).join('')}</div>
+</section>
+
+<section class="wrap sec reveal" id="latest-videos" aria-labelledby="lv-title">
+<header class="sec-head"><div><h2 id="lv-title">Latest videos</h2><p>Each one linked to the guide for that game.</p></div>${ext(`${YT}/videos`, `<span class="more">All ${STATS.videos} videos</span>`)}</header>
+<div class="grid vids">${LATEST.slice(1, 9).map(latestCard).join('')}</div>
 </section>
 
 <section class="wrap sec reveal" aria-labelledby="latest-title">
 <header class="sec-head"><div><h2 id="latest-title">Latest guides</h2><p>Fresh settings, downloads and news.</p></div><a class="more" href="/guides/">All ${GUIDES.length}</a></header>
-<div class="grid">${SORTED.slice(0, 8).map(card).join('')}</div>
-</section>
-
-<section class="wrap sec reveal" aria-labelledby="games-title">
-<header class="sec-head"><h2 id="games-title">Browse by game</h2></header>
-<div class="games-row">${tiles.map((t) => `<a class="gtile" href="${t.href}" style="--img:url(${t.img})"><b>${esc(t.name)}</b><span>${t.n} guide${t.n === 1 ? '' : 's'}</span></a>`).join('')}</div>
+<div class="grid">${SORTED.slice(0, 4).map(card).join('')}</div>
 </section>
 
 <section class="wrap sec reveal" id="videos" aria-labelledby="vids-title">
@@ -296,7 +365,7 @@ ${finder('hq', 'Search a game, setting or guide…', true)}
 <div class="grid vids" id="vids">${VIDEOS.map(vid).join('')}</div>
 </section>
 
-<section class="wrap sec reveal" id="games" aria-labelledby="play-title">
+<section class="wrap sec reveal" id="play" aria-labelledby="play-title">
 <header class="sec-head"><div><h2 id="play-title">Free games</h2><p>Made by me. They run in your browser, no download.</p></div></header>
 <div class="play">
 <a class="pgame" href="/play/orbit-hop/index.html" target="_blank" rel="noopener"><img src="/play/orbit-hop/poster.jpg" alt="Orbit Hop gameplay" loading="lazy" width="320" height="420"><div><span class="tag">One tap</span><b>Orbit Hop</b><p>Tap to jump from planet to planet. Gravity bends your flight, so time it right, grab the stars and unlock five astronaut skins.</p><span class="go">Play now →</span></div></a>
@@ -311,15 +380,44 @@ ${finder('hq', 'Search a game, setting or guide…', true)}
 <p class="stats"><span><b>${STATS.subs}</b>subscribers</span><span><b>${STATS.videos}</b>videos</span><span><b>${STATS.top}</b>top video</span></p></div>
 <a class="btn" href="${YT}?sub_confirmation=1" target="_blank" rel="noopener">Subscribe</a>
 </div>
-</section>`, { path: '/', cls: 'home', fullTitle: 'Zibno: mobile shooter guides, settings in English and news', ld: [
+</section>`, { path: '/', cls: 'home', fullTitle: 'Zibno: China-first mobile shooters in plain English', ld: [
     { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Zibno', url: abs('/'), publisher: { ...AUTHOR, sameAs: SOCIAL.map((s) => s[2]) } }] }));
+}
+
+// ---------------------------------------------------------------- release tracker
+writeFileSync('release-tracker.html', page('Release tracker: China-first mobile shooters', 'When China-first mobile shooters come out worldwide: Valorant Mobile, High Energy Heroes, Delta Force and Ace Force 2. Official dates only, with sources.', `
+<header class="phead"><p class="crumb"><a href="/">Home</a> / Release tracker</p><h1>Release tracker</h1>
+<p class="lede">When the mobile shooters that launch in China first come out worldwide. I only list a date when it has been officially announced or reported from an official source. Everything else says "not announced", whatever other sites claim.</p>
+<p class="checked">Last checked ${longDate(CHECKED)}</p></header>
+<div class="tracker big"><table><thead><tr><th>Game</th><th>Made by</th><th>China</th><th>Worldwide</th><th>Where it stands</th></tr></thead><tbody>
+${TRACKER.map((t) => { const h = hubOf(t.game.replace(/ \(mobile\)$/, '')); return `<tr><th scope="row">${h ? `<a href="/guides/${h.slug}.html">${esc(t.game)}</a>` : esc(t.game)}</th><td data-label="Made by">${esc(t.by)}</td><td data-label="China">${esc(t.china || '—')}</td><td data-label="Worldwide">${t.global ? `<b>${esc(t.global)}</b>` : '<span class="na">Not announced</span>'}</td><td data-label="Where it stands">${esc(t.note)}<span class="tsrc">${t.src.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(l)}</a>`).join('')}</span></td></tr>`; }).join('\n')}
+</tbody></table></div>
+<div class="narrow prose" style="margin-top:36px">
+<h2 id="how-this-works">How this tracker works</h2>
+<ul><li>A date goes in only when the developer or publisher has announced it, or when a news site reports it from an official announcement.</li><li>Store placeholders, leaks and "insider" dates are not release dates, so they are not listed.</li><li>When a game launches worldwide, the date moves to the Worldwide column and the game's page gets a guide for the global version.</li></ul>
+<p>Waiting on Valorant Mobile? Read <a href="/guides/valorant-mobile-global-release-status.html">what we know about the global release</a>.</p>
+</div>`, { path: '/release-tracker.html', cls: 'list' }));
+
+// ---------------------------------------------------------------- patch notes
+{
+  const games = [...new Set(PATCHES.map((p) => p.game))];
+  const waiting = HUB.filter((h) => !games.includes(h.game) && h.status !== 'unclear');
+  writeFileSync('patch-notes.html', page('Patch notes in English', 'Updates for China-first mobile shooters summed up in English: Delta Force seasons and patches, with a link to every source.', `
+<header class="phead"><p class="crumb"><a href="/">Home</a> / Patch notes</p><h1>Patch notes in English</h1>
+<p class="lede">Every big update in a few lines, newest first. Each one links to its source, and says when it is reported rather than taken from official notes.</p>
+<div class="chips">${games.map((g) => `<a class="chip" href="#${slugify(g)}">${esc(g)} <i>${PATCHES.filter((p) => p.game === g).length}</i></a>`).join('')}</div></header>
+${games.map((g) => `<section class="sec tight" id="${slugify(g)}"><header class="sec-head"><h2>${esc(g)}</h2>${hubOf(g) ? `<a class="more" href="/guides/${hubOf(g).slug}.html">${esc(g)} hub</a>` : ''}</header><div class="patches">${PATCHES.filter((p) => p.game === g).map((p) => patchItem(p, false)).join('')}</div></section>`).join('\n')}
+${waiting.length ? `<p class="back">Coming next: ${waiting.map((h) => `<a href="/guides/${h.slug}.html">${esc(h.game)}</a>`).join(' and ')}. I add their updates once the notes are published by the developer, so nothing here is guessed.</p>` : ''}`, { path: '/patch-notes.html', cls: 'list' }));
 }
 
 // ---------------------------------------------------------------- search index for the instant search
 // k: kind label, t: title, d: one line, u: link, x: extra words to match, w: weight
 const INDEX = [
   { k: 'Tool', t: 'Settings glossary', d: `${GLOSSARY.length} settings explained in plain English`, u: '/guides/settings-glossary.html', x: 'settings options menu explained', w: 6 },
-  ...CATEGORIES.map((c) => ({ k: 'Game', t: c.game, d: `${SORTED.filter((g) => g.game === c.game).length} guides`, u: `/guides/${c.slug}.html`, x: c.intro, w: 7 })),
+  { k: 'Tool', t: 'Release tracker', d: 'When China-first shooters come out worldwide', u: '/release-tracker.html', x: 'global release date launch when worldwide', w: 6 },
+  { k: 'Tool', t: 'Patch notes in English', d: 'Every big update summed up, with sources', u: '/patch-notes.html', x: 'update season patch new changes', w: 6 },
+  ...CATEGORIES.map((c) => ({ k: 'Game', t: c.game, d: hubOf(c.game) ? hubOf(c.game).line : `${SORTED.filter((g) => g.game === c.game).length} guides`, u: `/guides/${c.slug}.html`, x: c.intro, w: 7 })),
+  ...HUB.filter((h) => h.play).map((h) => ({ k: 'Guide', t: `How to play ${h.game}`, d: 'Download, login and lag fixes', u: playPath(h), x: `${h.game} download install login account apk ios android ping lag`, w: 5 })),
   ...SORTED.map((g) => ({ k: g.news ? 'News' : 'Guide', t: g.title, d: g.description, u: `/guides/${g.slug}.html`, x: `${g.game} ${g.body.filter(([t]) => t === 'h2').map(([, v]) => plain(v)).join(' ')}`, w: 3 })),
   ...GLOSSARY.map((e) => ({ k: 'Setting', t: e.term, d: `${e.game}: ${plain(cap(e.text))}`, u: `/guides/${e.guide.slug}.html${e.sec ? `#${slugify(e.sec)}` : ''}`, x: e.game, w: 1 })),
   { k: 'Game', t: 'Orbit Hop', d: 'Free one-tap space game by Zibno', u: '/play/orbit-hop/index.html', x: 'play free browser game', w: 2 },
@@ -410,7 +508,7 @@ writeFileSync('404.html', page('Page not found', 'This page does not exist.', `<
 const NL = String.fromCharCode(10);
 if (SITE_URL) {
   const newest = SORTED[0].updated || SORTED[0].date;
-  const urls = [['/', newest], ['/guides/', newest], ...CATEGORIES.map((c) => [`/guides/${c.slug}.html`, newest]), ['/about.html'], ['/contact.html'], ['/privacy.html'], ['/terms.html'], ['/guides/settings-glossary.html', newest], ['/play/orbit-hop/'], ['/play/voltlane/'], ...GUIDES.map((g) => [`/guides/${g.slug}.html`, g.updated || g.date])];
+  const urls = [['/', newest], ['/guides/', newest], ...CATEGORIES.map((c) => [`/guides/${c.slug}.html`, newest]), ['/about.html'], ['/contact.html'], ['/privacy.html'], ['/terms.html'], ['/guides/settings-glossary.html', newest], ['/release-tracker.html', CHECKED], ['/patch-notes.html', PATCHES[0].date], ...HUB.filter((h) => h.play).map((h) => [playPath(h), CHECKED]), ['/play/orbit-hop/'], ['/play/voltlane/'], ...GUIDES.map((g) => [`/guides/${g.slug}.html`, g.updated || g.date])];
   const body = urls.map(([u, d]) => `  <url><loc>${SITE_URL}${u}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}</url>`).join(NL);
   writeFileSync('public/sitemap.xml', ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', body, '</urlset>', ''].join(NL));
   writeFileSync('public/robots.txt', ['User-agent: *', 'Allow: /', `Sitemap: ${SITE_URL}/sitemap.xml`, ''].join(NL));
