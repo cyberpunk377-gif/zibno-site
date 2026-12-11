@@ -131,6 +131,8 @@ const API = document.querySelector('meta[name="translate-api"]')?.content || '/a
 const FONT = "'Inter Variable', Inter, system-ui, sans-serif";
 const fontReady = document.fonts?.load ? Promise.race([document.fonts.load(`700 40px ${FONT}`), new Promise((r) => setTimeout(r, 3000))]).catch(() => {}) : Promise.resolve();
 let ctl = null, shown = null; // shown = the result on screen: { items, id }
+const FORCE_DEVICE = new URLSearchParams(location.search).get('mode') === 'device'; // ?mode=device skips Fast mode (for testing)
+const MODES = { fast: 'Fast mode', device: 'On-device mode' };
 
 const say = (t) => { const m = $('tr-msg'); m.textContent = t || ''; m.classList.toggle('on', !!t); };
 ct.addEventListener('click', () => stage.classList.toggle('orig'));
@@ -144,6 +146,7 @@ const ERR = {
   not_configured: 'The translator is not switched on yet. Please check back soon.',
   upstream: 'The translator could not read this picture. Try again, or try a clearer screenshot.',
   network: 'Could not reach the translator. Check your connection and try again.',
+  device: 'The translator could not start on this device. Check your connection and try again.',
 };
 
 // The labels are laid out on the screenshot's own pixels, but drawn on a bigger canvas, so the English stays sharp
@@ -195,31 +198,61 @@ const clean = (r) => (Array.isArray(r?.items) ? r.items : []).map((o) => {
   return { zh: String(o.zh ?? ''), en: String(o.en ?? '').trim(), box: b };
 }).filter((o) => o && o.zh && o.en);
 
-async function show(items, id) {
+async function show(items, id, mode) {
   await fontReady; paint(items); app.classList.add('done'); shown = { items, id };
+  const tag = $('tr-mode'); tag.textContent = MODES[mode] || ''; tag.hidden = !MODES[mode];
+  tag.title = mode === 'device' ? 'Read and translated right here in your browser.' : 'Translated by the online AI.';
   // wide screenshots keep a readable size on phones and scroll sideways inside the frame
   document.querySelector('.tr-hint').textContent = stage.scrollWidth > stage.clientWidth + 4 ? 'Swipe sideways to see the whole screen. Tap it to see the original.' : 'Tap the picture to see the original.';
   markCurrent();
 }
 
+const statusText = (t) => { stage.querySelector('.tr-status span:last-child').textContent = t; };
+const FAST_WAIT = 10000; // Fast mode gets this long, then on-device mode takes over
+
+// Fast mode: the server's vision model. Returns the labels, or null when it is busy, slow, out of quota or unreachable.
+async function fast(my) {
+  const body = await upload();
+  const timer = setTimeout(() => { my.timedOut = true; my.abort(); }, FAST_WAIT);
+  try {
+    const res = await fetch(API, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body, signal: my.signal });
+    const r = await res.json().catch(() => ({ error: 'upstream' }));
+    if (!res.ok || r.error) { console.info('fast mode unavailable:', r.error || res.status); return null; }
+    return clean(r);
+  } catch (e) { if (my.timedOut) console.info('fast mode too slow, switching'); return null; }
+  finally { clearTimeout(timer); }
+}
+
+// On-device mode: everything in this browser (src/ondevice.js), loaded only the first time it is needed
+let device = null;
+async function onDevice(my) {
+  const mb = (b) => (b / 1e6).toFixed(b < 1e7 ? 1 : 0);
+  device ??= import('./ondevice.js').catch((e) => { device = null; throw e; });
+  const m = await device;
+  return m.translateOnDevice(cs, (p) => {
+    if (ctl !== my) return;
+    if (p.stage === 'download') statusText(p.cached ? 'Starting on-device mode…' : `Setting up on-device mode, first time only: ${mb(p.done)} of ${mb(p.total)} MB`);
+    else if (p.stage === 'start') statusText('Starting on-device mode…');
+    else if (p.stage === 'read') statusText(p.total ? `Reading the text on your device: ${p.done} of ${p.total}` : 'Reading the text on your device…');
+    else if (p.stage === 'mt') statusText(`Loading the on-device translator (about ${Math.round(p.total / 1e6)} MB the first time): ${Math.min(99, Math.round((p.done / p.total) * 100))}%`);
+    else if (p.stage === 'translate') statusText('Translating on your device…');
+  });
+}
+
 async function run() {
   ctl?.abort(); ctl = new AbortController(); const my = ctl;
   app.classList.remove('done'); stage.classList.remove('orig'); ct.width = ct.height = 0; shown = null; markCurrent();
-  stage.classList.add('busy'); say('');
+  stage.classList.add('busy'); say(''); statusText('Translating…');
   try {
-    const body = await upload();
-    let res;
-    try { res = await fetch(API, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body, signal: my.signal }); }
-    catch (e) { if (e.name === 'AbortError') return; throw Object.assign(new Error(), { code: 'network' }); }
-    const r = await res.json().catch(() => ({ error: 'upstream' }));
+    let mode = 'fast', items = FORCE_DEVICE ? null : await fast(my);
     if (ctl !== my) return;
-    if (!res.ok || r.error) throw Object.assign(new Error(), { code: r.error || 'upstream' });
-    const items = clean(r);
+    if (!items) { mode = 'device'; statusText('Switching to on-device mode…'); items = clean({ items: await onDevice(my) }); }
+    if (ctl !== my) return;
     if (!items.length) return say('No Chinese text found in this screenshot.');
-    await show(items, null);
-    const mine = shown, saved = await remember(items).catch(() => null);
+    await show(items, null, mode);
+    const mine = shown, saved = await remember(items, mode).catch(() => null);
     if (shown === mine && mine) { mine.id = saved; markCurrent(); }
-  } catch (e) { if (ctl === my) say(ERR[e.code] || ERR.upstream); }
+  } catch (e) { console.error(e); if (ctl === my) say(ERR.device); }
   finally { if (ctl === my) stage.classList.remove('busy'); }
 }
 
@@ -272,11 +305,11 @@ const db = () => (dbp ??= new Promise((res, rej) => {
 const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('shots', mode), s = t.objectStore('shots'); let out; const r = fn(s); if (r) r.onsuccess = () => { out = r.result; }; t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(t.error); }); };
 const all = () => tx('readonly', (s) => s.getAll()).then((a) => (a || []).sort((x, y) => y.t - x.t));
 
-async function remember(items) {
+async function remember(items, mode) {
   const big = Math.max(cs.width, cs.height);
   const img = await blob(scaled(cs.width, cs.height, Math.min(1, 1600 / big)), 'image/jpeg', 0.88);
   const thumb = await blob(scaled(cs.width, cs.height, Math.min(1, 360 / cs.width)), 'image/jpeg', 0.78);
-  const id = await tx('readwrite', (s) => s.add({ t: Date.now(), img, thumb, items, labels: items.slice(0, 4).map((o) => o.en).join(' · ') }));
+  const id = await tx('readwrite', (s) => s.add({ t: Date.now(), img, thumb, items, mode, labels: items.slice(0, 4).map((o) => o.en).join(' · ') }));
   const list = await all();
   if (list.length > KEEP) await tx('readwrite', (s) => { list.slice(KEEP).forEach((o) => s.delete(o.id)); });
   renderHist();
@@ -312,7 +345,7 @@ async function reopen(id) {
   const o = await tx('readonly', (s) => s.get(id)); if (!o) return renderHist();
   ctl?.abort(); ctl = null; say(''); stage.classList.remove('busy', 'orig');
   let b; try { b = await createImageBitmap(o.img); } catch { return say(ERR.bad_image); }
-  load(b); await show(o.items, id);
+  load(b); await show(o.items, id, o.mode);
   app.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 

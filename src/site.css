@@ -327,6 +327,9 @@ dialog.search .results { position: static; }
 .tr-under { display: none; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
 .done .tr-under { display: flex; }
 .tr-hint { margin: 0; color: var(--soft); font-size: 13.5px; text-align: center; }
+.tr-mode { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--bg2); color: var(--soft); font-size: 12.5px; font-weight: 500; }
+.tr-mode::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.tr-mode[hidden] { display: none; }
 .tr-save { min-height: 38px; font-size: 14px; padding: 0 16px; }
 .tr-hist { margin-top: 40px; }
 .tr-hhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }

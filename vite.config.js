@@ -25,7 +25,14 @@ const devTranslate = {
   },
 };
 
+// onnxruntime-web points at its .wasm files with new URL(..., import.meta.url), so Vite copies them into the site (27 MB).
+// The translator always loads the runtime from the jsDelivr CDN (src/ondevice.js sets wasmPaths), so drop the copies.
+const dropOrtWasm = {
+  name: 'drop-ort-wasm',
+  generateBundle(_, bundle) { for (const k of Object.keys(bundle)) if (/ort-wasm[^/]*\.(wasm|mjs)$/.test(k)) delete bundle[k]; },
+};
+
 export default defineConfig({
-  plugins: [devTranslate],
+  plugins: [devTranslate, dropOrtWasm],
   build: { rollupOptions: { input: { main: 'index.html', translate: 'translate.html', privacy: 'privacy.html', terms: 'terms.html', about: 'about.html', contact: 'contact.html', notfound: '404.html', ...guides } } },
 });
