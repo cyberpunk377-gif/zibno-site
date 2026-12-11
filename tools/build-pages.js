@@ -55,9 +55,9 @@ const NAV = [['Games', '/#games'], ['Guides', '/guides/'], ['Settings', '/guides
 
 // ---------------------------------------------------------------- page shell
 // the Zibno mark: the channel's tilted mint-green Z with a black outline, as a vector (header, footer, favicon)
-// traced from the YouTube profile picture (assets/logo-options/reference/youtube-profile.jpg); same path as public/brand/zibno-z.svg
-const ZPATH = 'M8.58 3.50 7.28 14.46 18.24 15.03 3.70 29.85 29.83 36.50 34.65 25.99 21.87 25.77 36.30 10.49Z';
-const MARK = `<svg class="mark" width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><path d="${ZPATH}" fill="#00f0a7" stroke="#000" stroke-width="2.8" stroke-linejoin="miter" stroke-miterlimit="3" paint-order="stroke"/></svg>`;
+// the YouTube channel Z (assets/logo-options/reference/youtube-profile.jpg), traced, with a light lens curve; same path as public/brand/zibno-z.svg
+const ZPATH = 'M8.34 3.15Q7.99 4.29 7.65 5.53 7.30 6.76 6.96 8.09 6.62 9.43 6.30 10.85 5.98 12.27 5.71 13.77 6.95 13.72 8.31 13.68 9.67 13.63 11.16 13.58 12.65 13.54 14.29 13.51 15.93 13.48 17.70 13.51 15.22 15.84 12.99 18.36 10.81 20.82 9.05 22.96 7.28 25.08 5.82 26.88 4.35 28.68 3.10 30.21 5.89 31.45 9.24 32.68 12.62 33.92 16.35 34.88 20.08 35.81 23.63 36.32 27.15 36.83 30.17 37.07 30.92 35.92 31.67 34.67 32.43 33.43 33.17 32.10 33.91 30.77 34.61 29.37 35.31 27.96 35.96 26.52 34.59 26.65 33.08 26.78 31.56 26.91 29.88 27.03 28.19 27.16 26.32 27.27 24.45 27.38 22.41 27.42 24.84 25.10 27.08 22.52 29.27 19.98 31.03 17.73 32.80 15.50 34.25 13.61 35.71 11.72 36.94 10.11 33.99 8.81 30.40 7.51 26.77 6.20 22.77 5.23 18.77 4.30 15.08 3.83 11.42 3.36 8.34 3.15Z';
+const MARK = `<svg class="mark" width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><path d="${ZPATH}" fill="#00f0a7" stroke="#000" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke"/></svg>`;
 const ICON = {
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   sun: '<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
