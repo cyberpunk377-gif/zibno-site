@@ -55,20 +55,6 @@ button, input { font: inherit; color: inherit; }
 .top-in { display: flex; align-items: center; gap: 18px; height: 64px; }
 .logo { display: inline-flex; align-items: center; gap: 9px; font-weight: 750; font-size: 19px; letter-spacing: -0.02em; flex: none; }
 .mark { width: 30px; height: 30px; }
-/* header Z: turns slowly like the face of a magic 8-ball rolling under it. Transform only, so it runs on the GPU
-   and never moves anything else on the page. The favicon stays still; reduced motion stops it (see the end of this file). */
-.top .mark { transform-origin: 50% 55%; animation: zroll 12s linear infinite; will-change: transform; backface-visibility: hidden; }
-@keyframes zroll {
-  0%     { transform: perspective(90px) translate3d(-1.6px, 0, 0)    rotateY(-26deg) rotateX(0deg)   rotateZ(-2deg); }
-  12.5%  { transform: perspective(90px) translate3d(-1.1px, -.8px, 0) rotateY(-18deg) rotateX(7deg)  rotateZ(-1.4deg); }
-  25%    { transform: perspective(90px) translate3d(0, -1.1px, 0)     rotateY(0deg)   rotateX(10deg)  rotateZ(0deg); }
-  37.5%  { transform: perspective(90px) translate3d(1.1px, -.8px, 0)  rotateY(18deg)  rotateX(7deg)   rotateZ(1.4deg); }
-  50%    { transform: perspective(90px) translate3d(1.6px, 0, 0)     rotateY(26deg)  rotateX(0deg)   rotateZ(2deg); }
-  62.5%  { transform: perspective(90px) translate3d(1.1px, .8px, 0)   rotateY(18deg)  rotateX(-7deg)  rotateZ(1.4deg); }
-  75%    { transform: perspective(90px) translate3d(0, 1.1px, 0)      rotateY(0deg)   rotateX(-10deg) rotateZ(0deg); }
-  87.5%  { transform: perspective(90px) translate3d(-1.1px, .8px, 0)  rotateY(-18deg) rotateX(-7deg)  rotateZ(-1.4deg); }
-  100%   { transform: perspective(90px) translate3d(-1.6px, 0, 0)    rotateY(-26deg) rotateX(0deg)   rotateZ(-2deg); }
-}
 .nav { display: flex; gap: 2px; margin-left: 10px; }
 .nav a { padding: 7px 12px; border-radius: 999px; color: var(--soft); font-size: 14.5px; font-weight: 500; transition: color .15s, background .15s; }
 .nav a:hover, .nav a[aria-current] { color: var(--ink); background: var(--bg2); }
