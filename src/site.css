@@ -21,7 +21,16 @@
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
+/* page to page: the header stays put, the page fades out and the new one fades in with a small rise */
 @view-transition { navigation: auto; }
+.top { view-transition-name: site-header; }
+::view-transition-group(site-header) { animation: none; }
+::view-transition-old(root) { animation: vt-out .14s ease-in both; }
+::view-transition-new(root) { animation: vt-in .28s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+/* browsers without page transitions: a quick fade-in of the page body */
+@supports not (view-transition-name: none) { main { animation: vt-in .3s cubic-bezier(.2, .7, .2, 1) both; } }
 
 *, *::before, *::after { box-sizing: border-box; }
 * { min-width: 0; }
@@ -287,5 +296,6 @@ dialog.search .results { position: static; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   html { scroll-behavior: auto; }
 }

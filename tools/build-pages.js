@@ -51,7 +51,7 @@ const NAV = [['Guides', '/guides/'], ['Settings', '/guides/settings-glossary.htm
 // ---------------------------------------------------------------- page shell
 // the Zibno mark: the channel's tilted mint-green Z with a black outline, as a vector (header, footer, favicon)
 const ZPATH = 'M9 5.5 34 8 31.5 16.5 20.5 25 32.5 26 30.5 34.5 5.5 32.5 8 23.5 19 15.5 7.5 14.5Z';
-const MARK = `<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="${ZPATH}" fill="#2ee8a8" stroke="#000" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
+const MARK = `<svg class="mark" width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><path d="${ZPATH}" fill="#2ee8a8" stroke="#000" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
 const ICON = {
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   sun: '<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -81,6 +81,7 @@ ${SITE_URL && path ? `<link rel="canonical" href="${abs(path)}">\n<meta property
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@zibnoapex">
 <script>${THEME_BOOT}</script>
+<link rel="stylesheet" href="/src/site.css">
 <script type="module" src="/src/site.js"></script>
 ${head}<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4488971638965066" crossorigin="anonymous"></script>
 ${ld.map(ldTag).join('\n')}

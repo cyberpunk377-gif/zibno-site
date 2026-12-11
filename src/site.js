@@ -1,5 +1,5 @@
 // Shared behaviour for every page: theme switch, mobile menu, instant search, filters, guide contents highlight.
-import './site.css';
+// the stylesheet is linked in each page's <head> (tools/build-pages.js), so pages never draw unstyled first
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
