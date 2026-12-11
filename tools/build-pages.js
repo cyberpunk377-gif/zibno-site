@@ -50,8 +50,9 @@ const NAV = [['Guides', '/guides/'], ['Settings', '/guides/settings-glossary.htm
 
 // ---------------------------------------------------------------- page shell
 // the Zibno mark: the channel's tilted mint-green Z with a black outline, as a vector (header, footer, favicon)
-const ZPATH = 'M9 5.5 34 8 31.5 16.5 20.5 25 32.5 26 30.5 34.5 5.5 32.5 8 23.5 19 15.5 7.5 14.5Z';
-const MARK = `<svg class="mark" width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><path d="${ZPATH}" fill="#2ee8a8" stroke="#000" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
+// traced from the YouTube profile picture (assets/logo-options/reference/youtube-profile.jpg); same path as public/brand/zibno-z.svg
+const ZPATH = 'M8.58 3.50 7.28 14.46 18.24 15.03 3.70 29.85 29.83 36.50 34.65 25.99 21.87 25.77 36.30 10.49Z';
+const MARK = `<svg class="mark" width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><path d="${ZPATH}" fill="#00f0a7" stroke="#000" stroke-width="2.8" stroke-linejoin="miter" stroke-miterlimit="3" paint-order="stroke"/></svg>`;
 const ICON = {
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   sun: '<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -63,14 +64,17 @@ const THEME_BOOT = "try{const t=localStorage.getItem('theme');if(t)document.docu
 const finder = (id, placeholder, big = false) => `<div class="finder" role="search"><label class="finder-box"><span class="sr-only">Search Zibno</span>${ICON.search}<input id="${id}" type="search" placeholder="${placeholder}" autocomplete="off" spellcheck="false" aria-controls="${id}-r">${big ? '<kbd>/</kbd>' : ''}</label><ul class="results" id="${id}-r" role="listbox"></ul></div>`;
 
 // cls: home | guide | list | doc (doc = narrow prose column)
-const page = (title, desc, main, { path = '', image = '/hero/plate.jpg', type = 'website', ld = [], cls = 'doc', fullTitle = '', head = '', script = '' } = {}) => `<!DOCTYPE html>
+const page = (title, desc, main, { path = '', image = '/og.png', type = 'website', ld = [], cls = 'doc', fullTitle = '', head = '', script = '' } = {}) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f0f12" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Cpath d=%22${ZPATH.replace(/ /g, '%20')}%22 fill=%22%232ee8a8%22 stroke=%22%23000%22 stroke-width=%222.6%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <title>${esc(fullTitle || `${title} | Zibno`)}</title>
 <meta name="description" content="${esc(desc)}">
 ${SITE_URL && path ? `<link rel="canonical" href="${abs(path)}">\n<meta property="og:url" content="${abs(path)}">\n` : ''}<meta property="og:site_name" content="Zibno">
