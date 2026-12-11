@@ -56,15 +56,43 @@ export async function translate(bytes, type, env) {
   const generationConfig = { responseMimeType: 'application/json', responseSchema, temperature: 0 };
   // 2.5 Flash "thinks" by default; for reading menus that only adds time
   if (/^gemini-2\.5-flash/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
-  const body = JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: type, data: b64(bytes) } }, { text: PROMPT }] }], generationConfig });
-  const call = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body,
-  });
-  let r = await call();
-  // the free tier is sometimes "under high demand" (503) or briefly over its rate (429): wait a moment and try once more
-  if (r.status === 503 || r.status === 500 || r.status === 429) { await new Promise((ok) => setTimeout(ok, 1500)); r = await call(); }
-  if (r.status === 429 || r.status === 503) { console.log('gemini busy', r.status); return { error: 'rate_limited', status: 429 }; }
-  if (!r.ok) { console.log('gemini', r.status, (await r.text()).slice(0, 500)); return { error: 'upstream', status: 502 }; }
+  const parts = [{ inline_data: { mime_type: type, data: b64(bytes) } }, { text: PROMPT }];
+  // Gemini 3 Flash (not Lite) thinks by default, which doubles the wait: keep it minimal for menu reading
+  const bodyFor = (m) => JSON.stringify({ contents: [{ role: 'user', parts }],
+    generationConfig: /^gemini-3[.\d]*-flash$/.test(m) ? { ...generationConfig, thinkingConfig: { thinkingLevel: 'minimal' } } : generationConfig });
+  // The free tier is often "overloaded" (503) for a few seconds, or over a per-minute limit (429). Try the main model
+  // twice with a short pause, then the fallback models (each has its own free quota), all within about 25 s.
+  const models = [model, ...(env.GEMINI_FALLBACKS ?? 'gemini-3.6-flash').split(',').map((s) => s.trim()).filter((m) => m && m !== model)];
+  const end = Date.now() + 25000, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  let r = null, dailyOut = 0, tried = 0;
+  outer: for (const [mi, m] of models.entries()) {
+    const tries = mi === 0 ? 2 : 2;
+    for (let k = 0; k < tries; k++) {
+      const left = end - Date.now(); if (left < 3000) break outer;
+      tried++;
+      try {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+          method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: bodyFor(m), signal: AbortSignal.timeout(left),
+        });
+      } catch (e) { console.log('gemini fetch', m, e?.name); r = null; continue; }
+      if (r.ok) { if (m !== model || k) console.log('gemini ok after retry', m, 'try', k + 1); break outer; }
+      const txt = (await r.text()).slice(0, 800);
+      console.log('gemini', m, r.status, txt.replace(/\s+/g, ' ').slice(0, 300));
+      if (r.status === 429) {
+        // a used-up daily quota will not come back with a retry: go straight to the next model
+        if (/PerDay|per day|daily/i.test(txt)) { dailyOut++; break; }
+        await wait(1200 * (k + 1)); continue;
+      }
+      if (r.status === 503 || r.status === 500 || r.status === 504) { await wait(500); continue; }
+      if (r.status === 404 || r.status === 400 && /model/i.test(txt)) break; // this model is not offered to this key: try the next
+      return { error: 'upstream', status: 502 };
+    }
+  }
+  if (!r?.ok) {
+    if (dailyOut && dailyOut === models.length) return { error: 'quota', status: 429 };
+    console.log('gemini gave up after', tried, 'tries');
+    return { error: 'rate_limited', status: 429 };
+  }
   const out = await r.json();
   const text = out?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
   const result = normalise(text);

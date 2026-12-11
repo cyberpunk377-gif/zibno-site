@@ -137,7 +137,8 @@ ct.addEventListener('click', () => stage.classList.toggle('orig'));
 cs.addEventListener('click', () => stage.classList.remove('orig'));
 
 const ERR = {
-  rate_limited: 'The translator is busy right now. Wait a minute and try again.',
+  rate_limited: 'The translator is busy right now. Wait a few seconds and try again.',
+  quota: 'Today\'s free translations are used up. Please try again tomorrow. Your History still works.',
   too_large: 'That picture is too big. Use a screenshot under 8 MB.',
   bad_image: 'That file could not be read. Use a PNG, JPG or WebP screenshot.',
   not_configured: 'The translator is not switched on yet. Please check back soon.',
