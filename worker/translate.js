@@ -49,20 +49,28 @@ export function normalise(reply) {
 }
 
 export async function translate(bytes, type, env) {
-  const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const generationConfig = { responseMimeType: 'application/json', temperature: 0 };
+  const model = env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  // the schema pins the reply's shape: without it the lite model sometimes repeats keys and returns JSON we cannot use
+  const responseSchema = { type: 'OBJECT', required: ['items'], properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', required: ['zh', 'en', 'box_2d'],
+    properties: { zh: { type: 'STRING' }, en: { type: 'STRING' }, box_2d: { type: 'ARRAY', minItems: 4, maxItems: 4, items: { type: 'INTEGER' } } } } } } };
+  const generationConfig = { responseMimeType: 'application/json', responseSchema, temperature: 0 };
   // 2.5 Flash "thinks" by default; for reading menus that only adds time
   if (/^gemini-2\.5-flash/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: type, data: b64(bytes) } }, { text: PROMPT }] }], generationConfig }),
+  const body = JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: type, data: b64(bytes) } }, { text: PROMPT }] }], generationConfig });
+  const call = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body,
   });
-  if (r.status === 429) return { error: 'rate_limited', status: 429 };
+  let r = await call();
+  // the free tier is sometimes "under high demand" (503) or briefly over its rate (429): wait a moment and try once more
+  if (r.status === 503 || r.status === 500 || r.status === 429) { await new Promise((ok) => setTimeout(ok, 1500)); r = await call(); }
+  if (r.status === 429 || r.status === 503) { console.log('gemini busy', r.status); return { error: 'rate_limited', status: 429 }; }
   if (!r.ok) { console.log('gemini', r.status, (await r.text()).slice(0, 500)); return { error: 'upstream', status: 502 }; }
   const out = await r.json();
   const text = out?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-  return normalise(text);
+  const result = normalise(text);
+  // an empty answer is either a screen without Chinese or a reply in a shape we did not expect: keep a short sample in the logs
+  if (!result.items.length) console.log('empty result', out?.candidates?.[0]?.finishReason, text.slice(0, 600));
+  return result;
 }
 
 export default {

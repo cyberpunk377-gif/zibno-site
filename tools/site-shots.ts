@@ -1,4 +1,5 @@
 // Screenshots of the 2027 rebuild + a translator run: bun tools/site-shots.ts <outdir>
+// For an offline translator run, first build with: TRANSLATE_API=/api/translate bun tools/build-pages.js
 // 1. draws a fake Chinese game settings screen (outdir/game-screen.png) and writes the matching model reply to
 //    tools/translate-mock.json, which the dev server's /api/translate replays when no GEMINI_API_KEY is set
 // 2. starts vite and shoots home / guide / guides / glossary / translator, desktop + phone, light + dark

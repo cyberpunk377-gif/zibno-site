@@ -3,8 +3,9 @@
 // about, contact, privacy, terms, 404, the search index, sitemap and robots.
 //   bun tools/build-pages.js
 // SITE_URL=https://yourdomain.com bun tools/build-pages.js  -> also writes sitemap.xml + robots.txt with the real address
-// TRANSLATE_API=https://...  -> where the translator page sends screenshots (default: api.zibnogaming.com when SITE_URL is set,
-//                               else /api/translate, which the Vite dev server answers)
+// TRANSLATE_API=...  -> where the translator page sends screenshots. Default: the live Worker at api.zibnogaming.com
+//                       (it also accepts localhost). TRANSLATE_API=/api/translate uses the Vite dev server's
+//                       replay of tools/translate-mock.json instead, for offline tests.
 import { GUIDES } from '../content/guides.js';
 import { ARCHIVED_GUIDES } from '../content/archived-guides.js';
 import { GAMES as VIDEO_GAMES, VIDEOS } from '../src/videos.js';
@@ -12,7 +13,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const SITE_URL = (process.env.SITE_URL || '').replace(/\/$/, '');
 const EMAIL = process.env.CONTACT_EMAIL || ''; // shown on the privacy, about, contact and terms pages when set
-const TRANSLATE_API = process.env.TRANSLATE_API || (SITE_URL ? 'https://api.zibnogaming.com/translate' : '/api/translate');
+const TRANSLATE_API = process.env.TRANSLATE_API || 'https://api.zibnogaming.com/translate';
 const YT = 'https://www.youtube.com/@Zibnoofficial';
 const SOCIAL = [['YouTube', '@Zibnoofficial', YT], ['X (Twitter)', '@zibnoapex', 'https://twitter.com/zibnoapex'], ['Telegram', 't.me/zibnoofficial', 'https://t.me/zibnoofficial'], ['TikTok', '@zibnoofficial', 'https://www.tiktok.com/@zibnoofficial']];
 const STATS = { subs: '6.9K', videos: '682', top: '91K' }; // channel numbers, update by hand
