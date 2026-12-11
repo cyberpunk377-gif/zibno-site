@@ -1,0 +1,19 @@
+# Cloudflare Worker for the game screen translator.
+# Deploy (run in this worker/ folder, after `bunx wrangler login`):
+#   bunx wrangler secret put GEMINI_API_KEY     <- paste the key from aistudio.google.com/apikey
+#   bunx wrangler deploy
+# It answers at https://api.zibnogaming.com/translate. Cloudflare adds that DNS record itself,
+# because zibnogaming.com is already on Cloudflare. The site's own grey-cloud records stay as they are.
+name = "zibno-translate"
+main = "translate.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+routes = [{ pattern = "api.zibnogaming.com", custom_domain = true }]
+
+[vars]
+GEMINI_MODEL = "gemini-2.5-flash"
+# extra sites allowed to call this, comma separated (zibnogaming.com, www and localhost are always allowed)
+ALLOWED_ORIGINS = ""
+
+[observability]
+enabled = true
