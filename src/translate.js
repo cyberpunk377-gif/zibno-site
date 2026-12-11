@@ -130,7 +130,7 @@ const app = $('tr-app'), stage = $('tr-stage'), up = $('tr-up'), cs = $('tr-src'
 const API = document.querySelector('meta[name="translate-api"]')?.content || '/api/translate';
 const FONT = "'Inter Variable', Inter, system-ui, sans-serif";
 const fontReady = document.fonts?.load ? Promise.race([document.fonts.load(`700 40px ${FONT}`), new Promise((r) => setTimeout(r, 3000))]).catch(() => {}) : Promise.resolve();
-let ctl = null;
+let ctl = null, shown = null; // shown = the result on screen: { items, id }
 
 const say = (t) => { const m = $('tr-msg'); m.textContent = t || ''; m.classList.toggle('on', !!t); };
 ct.addEventListener('click', () => stage.classList.toggle('orig'));
@@ -145,10 +145,23 @@ const ERR = {
   network: 'Could not reach the translator. Check your connection and try again.',
 };
 
+// The labels are laid out on the screenshot's own pixels, but drawn on a bigger canvas, so the English stays sharp
+// on small screenshots: at least the picture's on-screen size times the screen's pixel density, and at least 1080 px
+// on the short side (that is also the size "Save image" downloads). Capped at 4096 px on the long side.
+function outScale(W, H) {
+  const dpr = Math.min(3, window.devicePixelRatio || 1), shownW = $('tr-pic').clientWidth || W;
+  const s = Math.max(1, (shownW * dpr) / W, 1080 / Math.min(W, H));
+  return Math.min(s, 4096 / Math.max(W, H));
+}
+
 function paint(items) {
-  const W = cs.width, H = cs.height; ct.width = W; ct.height = H;
-  const x = ct.getContext('2d', { willReadFrequently: true }); x.drawImage(cs, 0, 0);
-  const id = x.getImageData(0, 0, W, H);
+  const W = cs.width, H = cs.height, S = outScale(W, H);
+  const id = cs.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H);
+  ct.width = Math.round(W * S); ct.height = Math.round(H * S);
+  const x = ct.getContext('2d');
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.drawImage(cs, 0, 0, ct.width, ct.height);
+  x.setTransform(ct.width / W, 0, 0, ct.height / H, 0, 0); // from here on, draw in the screenshot's own pixels
   x.font = `700 100px ${FONT}`; const cache = {}; const meas = (t) => (cache[t] ??= x.measureText(t).width / 100);
   const its = items.map((o) => ({ zh: o.zh, en: o.en, box: [(o.box[0] * W) / 1000, (o.box[1] * H) / 1000, (o.box[2] * W) / 1000, (o.box[3] * H) / 1000] }));
   let tags = []; try { tags = T2E.pills(T2E.plan(id.data, W, H, its, meas), W, H, meas); } catch (e) { console.error(e); }
@@ -159,19 +172,18 @@ function paint(items) {
   x.textAlign = 'center'; x.textBaseline = 'middle';
   for (const p of tags) {
     rr([p.x0, p.y0, p.x1, p.y1], p.size); x.fillStyle = 'rgba(18,18,24,.94)'; x.fill();
-    x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = Math.max(1, p.size * 0.06); x.stroke();
-    x.font = `700 ${p.size.toFixed(1)}px ${FONT}`; x.fillStyle = '#fff';
+    x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = Math.max(1 / S, p.size * 0.06); x.stroke();
+    x.font = `700 ${p.size.toFixed(2)}px ${FONT}`; x.fillStyle = '#fff';
     const n = p.lines.length; p.lines.forEach((l, k) => x.fillText(l, p.cx, p.cy - (p.lh * n) / 2 + p.lh * k + p.lh / 2 + p.size * 0.04));
   }
 }
 
-// what gets uploaded: the screenshot at most 1600 px on its long side, as JPEG (smaller upload, same boxes on the 0-1000 scale)
-const upload = () => new Promise((res) => {
-  const k = Math.min(1, 1600 / Math.max(cs.width, cs.height));
-  const c = document.createElement('canvas'); c.width = Math.round(cs.width * k); c.height = Math.round(cs.height * k);
-  c.getContext('2d').drawImage(cs, 0, 0, c.width, c.height);
-  c.toBlob(res, 'image/jpeg', 0.9);
-});
+const blob = (c, type, q) => new Promise((res) => c.toBlob(res, type, q));
+const scaled = (w, h, k) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(cs.width * k)); c.height = Math.max(1, Math.round(cs.height * k)); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cs, 0, 0, c.width, c.height); return c; };
+
+// what gets uploaded: the screenshot at 1600 px on its long side as JPEG. Small screenshots are enlarged (up to 2x)
+// so tiny menu text is easier for the model to read; the boxes come back on the 0-1000 scale either way.
+const upload = () => blob(scaled(cs.width, cs.height, Math.min(2, 1600 / Math.max(cs.width, cs.height))), 'image/jpeg', 0.9);
 
 const clean = (r) => (Array.isArray(r?.items) ? r.items : []).map((o) => {
   let b = Array.isArray(o.box) ? o.box.map(Number) : [];
@@ -182,9 +194,16 @@ const clean = (r) => (Array.isArray(r?.items) ? r.items : []).map((o) => {
   return { zh: String(o.zh ?? ''), en: String(o.en ?? '').trim(), box: b };
 }).filter((o) => o && o.zh && o.en);
 
+async function show(items, id) {
+  await fontReady; paint(items); app.classList.add('done'); shown = { items, id };
+  // wide screenshots keep a readable size on phones and scroll sideways inside the frame
+  document.querySelector('.tr-hint').textContent = stage.scrollWidth > stage.clientWidth + 4 ? 'Swipe sideways to see the whole screen. Tap it to see the original.' : 'Tap the picture to see the original.';
+  markCurrent();
+}
+
 async function run() {
   ctl?.abort(); ctl = new AbortController(); const my = ctl;
-  app.classList.remove('done'); stage.classList.remove('orig'); ct.width = ct.height = 0;
+  app.classList.remove('done'); stage.classList.remove('orig'); ct.width = ct.height = 0; shown = null; markCurrent();
   stage.classList.add('busy'); say('');
   try {
     const body = await upload();
@@ -196,25 +215,108 @@ async function run() {
     if (!res.ok || r.error) throw Object.assign(new Error(), { code: r.error || 'upstream' });
     const items = clean(r);
     if (!items.length) return say('No Chinese text found in this screenshot.');
-    await fontReady; paint(items); app.classList.add('done');
-    // wide screenshots keep a readable size on phones and scroll sideways inside the frame
-    document.querySelector('.tr-hint').textContent = stage.scrollWidth > stage.clientWidth + 4 ? 'Swipe sideways to see the whole screen. Tap it to see the original.' : 'Tap the picture to see the original.';
-  } catch (e) { say(ERR[e.code] || ERR.upstream); }
+    await show(items, null);
+    const mine = shown, saved = await remember(items).catch(() => null);
+    if (shown === mine && mine) { mine.id = saved; markCurrent(); }
+  } catch (e) { if (ctl === my) say(ERR[e.code] || ERR.upstream); }
   finally { if (ctl === my) stage.classList.remove('busy'); }
+}
+
+function load(b) {
+  app.classList.add('has'); up.querySelector('b').textContent = 'Upload another';
+  const k = Math.min(1, 2400 / Math.max(b.width, b.height)); cs.width = Math.round(b.width * k); cs.height = Math.round(b.height * k);
+  $('tr-pic').style.minWidth = cs.width > cs.height * 1.2 ? '760px' : '';
+  cs.getContext('2d').drawImage(b, 0, 0, cs.width, cs.height); b.close?.();
 }
 
 async function take(f) {
   if (!f || !/^image\//.test(f.type)) return say('Please choose an image file.');
   if (f.size > 20e6) return say(ERR.too_large);
   let b; try { b = await createImageBitmap(f); } catch { return say(ERR.bad_image); }
-  app.classList.add('has'); up.querySelector('b').textContent = 'Upload another';
-  const k = Math.min(1, 2400 / Math.max(b.width, b.height)); cs.width = Math.round(b.width * k); cs.height = Math.round(b.height * k);
-  $('tr-pic').style.minWidth = cs.width > cs.height * 1.2 ? '760px' : '';
-  cs.getContext('2d').drawImage(b, 0, 0, cs.width, cs.height); b.close?.();
-  run();
+  load(b); run();
 }
+
+// X: put the screenshot away and go back to the upload card
+function close() {
+  ctl?.abort(); ctl = null; shown = null;
+  app.classList.remove('has', 'done'); stage.classList.remove('busy', 'orig'); ct.width = ct.height = 0;
+  up.querySelector('b').textContent = 'Upload screenshot'; say(''); markCurrent();
+  app.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+$('tr-x').onclick = close;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && app.classList.contains('has') && !document.querySelector('dialog[open]')) close(); });
+
+$('tr-save').onclick = async () => {
+  const b = await blob(ct, 'image/png'); if (!b) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'zibno-translated-screenshot.png';
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+
 $('tr-file').onchange = (e) => { take(e.target.files[0]); e.target.value = ''; };
 up.addEventListener('dragover', (e) => { e.preventDefault(); up.classList.add('over'); });
 up.addEventListener('dragleave', () => up.classList.remove('over'));
 up.addEventListener('drop', (e) => { e.preventDefault(); up.classList.remove('over'); take(e.dataTransfer.files[0]); });
 document.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])].find((f) => /^image\//.test(f.type)); if (f) take(f); });
+
+// ---------------------------------------------------------------- history: kept in this browser only (IndexedDB), never uploaded
+// Each entry: the screenshot (JPEG, at most 1600 px long side), a small thumbnail and the English labels,
+// so reopening one redraws it right here without asking the AI again. Newest first, at most 20.
+const KEEP = 20;
+let dbp = null;
+const db = () => (dbp ??= new Promise((res, rej) => {
+  const q = indexedDB.open('zibno-translator', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('shots', { keyPath: 'id', autoIncrement: true });
+  q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+}));
+const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('shots', mode), s = t.objectStore('shots'); let out; const r = fn(s); if (r) r.onsuccess = () => { out = r.result; }; t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(t.error); }); };
+const all = () => tx('readonly', (s) => s.getAll()).then((a) => (a || []).sort((x, y) => y.t - x.t));
+
+async function remember(items) {
+  const big = Math.max(cs.width, cs.height);
+  const img = await blob(scaled(cs.width, cs.height, Math.min(1, 1600 / big)), 'image/jpeg', 0.88);
+  const thumb = await blob(scaled(cs.width, cs.height, Math.min(1, 360 / cs.width)), 'image/jpeg', 0.78);
+  const id = await tx('readwrite', (s) => s.add({ t: Date.now(), img, thumb, items, labels: items.slice(0, 4).map((o) => o.en).join(' · ') }));
+  const list = await all();
+  if (list.length > KEEP) await tx('readwrite', (s) => { list.slice(KEEP).forEach((o) => s.delete(o.id)); });
+  renderHist();
+  return id;
+}
+
+let urls = [];
+const XSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const when = (t) => { const d = new Date(t), now = new Date(); const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === now.toDateString() ? `Today, ${time}` : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${time}`; };
+
+async function renderHist() {
+  let list = []; try { list = await all(); } catch { return; } // private mode or storage blocked: no history, the tool still works
+  urls.forEach(URL.revokeObjectURL); urls = [];
+  const ul = $('tr-hlist'); ul.textContent = '';
+  $('tr-hist').hidden = !list.length;
+  for (const o of list) {
+    const li = document.createElement('li'), b = document.createElement('button'), im = document.createElement('img'), sp = document.createElement('span'), em = document.createElement('em'), del = document.createElement('button');
+    const u = URL.createObjectURL(o.thumb); urls.push(u);
+    b.type = 'button'; b.className = 'tr-open'; b.dataset.id = o.id; b.setAttribute('aria-label', `Open the translation from ${when(o.t)}`);
+    im.src = u; im.alt = ''; im.loading = 'lazy';
+    sp.textContent = when(o.t); em.textContent = o.labels || `${o.items.length} labels`; sp.append(em);
+    b.append(im, sp); b.onclick = () => reopen(o.id);
+    del.type = 'button'; del.className = 'tr-del'; del.innerHTML = XSVG; del.setAttribute('aria-label', `Delete the translation from ${when(o.t)}`);
+    del.onclick = async () => { await tx('readwrite', (s) => { s.delete(o.id); }); if (shown?.id === o.id) shown.id = null; renderHist(); };
+    li.append(b, del); ul.append(li);
+  }
+  markCurrent();
+}
+function markCurrent() { document.querySelectorAll('.tr-open').forEach((b) => b.toggleAttribute('aria-current', !!shown?.id && +b.dataset.id === shown.id)); }
+
+async function reopen(id) {
+  const o = await tx('readonly', (s) => s.get(id)); if (!o) return renderHist();
+  ctl?.abort(); ctl = null; say(''); stage.classList.remove('busy', 'orig');
+  let b; try { b = await createImageBitmap(o.img); } catch { return say(ERR.bad_image); }
+  load(b); await show(o.items, id);
+  app.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+$('tr-clear').onclick = async () => {
+  if (!confirm('Delete all saved translations from this browser?')) return;
+  await tx('readwrite', (s) => { s.clear(); }); if (shown) shown.id = null; renderHist();
+};
+renderHist();

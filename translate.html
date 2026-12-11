@@ -47,6 +47,7 @@
 <small>or drop or paste an image here</small>
 <input type="file" id="tr-file" accept="image/png,image/jpeg,image/webp,image/gif">
 </label>
+<div class="tr-view">
 <div class="stage" id="tr-stage">
 <div class="pic" id="tr-pic">
 <canvas id="tr-src" role="img" aria-label="Your screenshot"></canvas>
@@ -54,8 +55,15 @@
 </div>
 <div class="tr-status"><span class="spin"></span><span>Translating…</span></div>
 </div>
-<p class="tr-hint">Tap the picture to see the original.</p>
+<button type="button" class="tr-x" id="tr-x" aria-label="Close this screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
+<div class="tr-under"><p class="tr-hint">Tap the picture to see the original.</p><button type="button" class="btn ghost tr-save" id="tr-save">Save image</button></div>
 <p class="tr-msg" id="tr-msg" role="status"></p>
+<section class="tr-hist" id="tr-hist" hidden aria-labelledby="tr-hist-title">
+<div class="tr-hhead"><h2 id="tr-hist-title">History</h2><button type="button" class="tr-clear" id="tr-clear">Clear all</button></div>
+<p class="tr-hnote">Your last 20 translations, saved only in this browser. Opening one does not upload it again.</p>
+<ul class="tr-hlist" id="tr-hlist"></ul>
+</section>
 <div class="tr-how">
 <div><b>1. Screenshot</b>Settings, store, lobby, events: any screen with Chinese text.</div>
 <div><b>2. Upload or paste</b>Drop the picture here, or press Ctrl V. Phones: tap Upload.</div>
