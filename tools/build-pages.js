@@ -113,7 +113,7 @@ ${ld.map(ldTag).join('\n')}
 <main id="main">${cls === 'doc' ? `<div class="narrow">${main}</div>` : cls === 'list' ? `<div class="wrap">${main}</div>` : main}</main>
 <footer class="foot">
 <div class="wrap foot-in">
-<div><a class="logo" href="/" aria-label="Zibno home">${MARK}<span>Zibno</span></a><p>Mobile shooter guides, every settings menu in English, videos and free games.</p></div>
+<div><a class="logo" href="/" aria-label="Zibno home">${MARK}<span>Zibno</span></a><p>Guides, videos and release news for new FPS and fighting games.</p></div>
 <div><h3>Guides</h3><ul><li><a href="/guides/">All guides</a></li>${CATEGORIES.map((c) => `<li><a href="/guides/${c.slug}.html">${esc(c.game)}</a></li>`).join('')}</ul></div>
 <div><h3>Tools and play</h3><ul><li><a href="/release-tracker.html">Release tracker</a></li><li><a href="/patch-notes.html">Patch notes</a></li><li><a href="/guides/settings-glossary.html">Settings glossary</a></li><li><a href="/play/orbit-hop/index.html">Orbit Hop</a></li><li><a href="/play/voltlane/index.html">Voltlane</a></li><li><a href="/#videos">Videos</a></li></ul></div>
 <div><h3>Zibno</h3><ul><li><a href="/about.html">About</a></li><li><a href="/contact.html">Contact</a></li>${SOCIAL.map(([n, , h]) => `<li>${ext(h, n)}</li>`).join('')}<li><a href="/privacy.html">Privacy</a></li><li><a href="/terms.html">Terms</a></li></ul></div>
@@ -135,7 +135,7 @@ const card = (g) => `<a class="card" href="/guides/${g.slug}.html" data-game="${
 const SORTED = [...GUIDES].sort((a, b) => (b.updated || b.date).localeCompare(a.updated || a.date));
 const authorBox = `<aside class="author" aria-label="About the author">
 <span class="avatar" aria-hidden="true">Z</span>
-<div><b>Written by Zibno</b><p>I make mobile shooter guides on YouTube (${STATS.subs} subscribers, ${STATS.videos} videos), focused on games that launch in China or closed beta first. I check settings on my own phone and list my sources. <a href="/about.html#how-guides-are-made">How I make guides</a> · <a href="/contact.html#corrections">Report a correction</a></p></div>
+<div><b>Written by Zibno</b><p>I make videos on YouTube (${STATS.subs} subscribers, ${STATS.videos} videos) about new FPS and fighting games with the most hype. I check settings on my own phone and list my sources. <a href="/about.html#how-guides-are-made">How I make guides</a> · <a href="/contact.html#corrections">Report a correction</a></p></div>
 </aside>`;
 
 // ---------------------------------------------------------------- guides
@@ -317,12 +317,12 @@ ${block(['src', h.src])}
     const links = [h.play && ['How to play', playPath(h)], h.settings.length && ['Settings', `/guides/${h.slug}.html#settings`], hasPatch && ['Updates', `/guides/${h.slug}.html#updates`], ['All guides', `/guides/${h.slug}.html#guides`]].filter(Boolean);
     return `<article class="gcard"><a class="gcover" href="/guides/${h.slug}.html" style="--img:url(${h.image})">${statusBadge(h)}<b>${esc(h.game)}</b><span>${n} guide${n === 1 ? '' : 's'}</span></a><p>${esc(h.line)}</p><nav class="glinks" aria-label="${esc(h.game)}">${links.map(([t, u]) => `<a href="${u}">${t}</a>`).join('')}</nav></article>`;
   };
-  writeFileSync('index.html', page('Zibno: China-first mobile shooters in plain English', 'How to play the mobile shooters that launch in China first, every settings menu in English, a release tracker and patch notes for Valorant Mobile, Delta Force and High Energy Heroes, by Zibno.', `
+  writeFileSync('index.html', page('Zibno: new FPS and fighting games, covered first', 'Zibno covers the newest, most anticipated FPS and fighting games: how to play, settings explained, release dates and patch notes for Valorant Mobile, Delta Force, High Energy Heroes and Ace Force 2.', `
 <section class="hero">
 <div class="wrap">
-<p class="eyebrow"><b>${HUB.length}</b>games, every settings menu in English</p>
-<h1>China-first shooters, <em>in plain English.</em></h1>
-<p class="hero-dek">How to play the mobile shooters that launch in China first, every settings menu translated, release dates and patch notes. Find your game in one tap.</p>
+<p class="eyebrow"><b>${HUB.length}</b>games covered right now</p>
+<h1>New FPS and fighting games, <em>covered first.</em></h1>
+<p class="hero-dek">I cover the newest FPS and fighting games with the most hype, not every release. How to play, the best settings, release dates and patch notes, for each game I cover.</p>
 ${finder('hq', 'Search a game, setting or guide…', true)}
 <div class="chips">${HUB.map((h) => `<a class="chip" href="/guides/${h.slug}.html">${esc(h.game)}</a>`).join('')}<a class="chip" href="/release-tracker.html">Release tracker</a></div>
 </div>
@@ -335,17 +335,17 @@ ${finder('hq', 'Search a game, setting or guide…', true)}
 </section>
 
 <section class="wrap sec reveal" id="games" aria-labelledby="games-title">
-<header class="sec-head"><div><h2 id="games-title">Pick your game</h2><p>How to play, settings in English and the latest updates, one page per game.</p></div><a class="more" href="/guides/fps-basics.html">FPS basics for every game</a></header>
+<header class="sec-head"><div><h2 id="games-title">Games I cover</h2><p>One page per game: how to play, settings and the latest updates.</p></div><a class="more" href="/guides/fps-basics.html">FPS basics for every game</a></header>
 <div class="gcards">${HUB.map(gcard).join('')}</div>
 </section>
 
 <section class="wrap sec reveal" aria-labelledby="track-title">
-<header class="sec-head"><div><h2 id="track-title">Release tracker</h2><p>When China-first games come out worldwide. Official dates only.</p></div><a class="more" href="/release-tracker.html">Full tracker</a></header>
+<header class="sec-head"><div><h2 id="track-title">Release tracker</h2><p>When the most anticipated games launch worldwide. Official dates only.</p></div><a class="more" href="/release-tracker.html">Full tracker</a></header>
 <div class="tracker"><table><thead><tr><th>Game</th><th>China</th><th>Worldwide</th></tr></thead><tbody>${TRACKER.map((t) => `<tr><th scope="row">${esc(t.game)}</th><td>${esc(t.china || '—')}</td><td>${t.global ? esc(t.global) : '<span class="na">Not announced</span>'}</td></tr>`).join('')}</tbody></table></div>
 </section>
 
 <section class="wrap sec reveal" aria-labelledby="patch-title">
-<header class="sec-head"><div><h2 id="patch-title">Patch notes in English</h2><p>Each update in a few lines, with a link to the source.</p></div><a class="more" href="/patch-notes.html">All patch notes</a></header>
+<header class="sec-head"><div><h2 id="patch-title">Patch notes</h2><p>Each update in a few lines, with a link to the source.</p></div><a class="more" href="/patch-notes.html">All patch notes</a></header>
 <div class="patches">${PATCHES.slice(0, 2).map((p) => patchItem(p)).join('')}</div>
 </section>
 
@@ -376,18 +376,18 @@ ${finder('hq', 'Search a game, setting or guide…', true)}
 <section class="wrap sec reveal" aria-labelledby="about-title">
 <div class="about-strip">
 <span class="avatar" style="width:84px;height:84px;font-size:34px" aria-hidden="true">Z</span>
-<div><h2 id="about-title">Hi, I'm Zibno</h2><p>I make videos about mobile shooters, with a focus on games that release in China or closed beta first, when the menus are still in Chinese and nobody has explained them yet. Every guide is checked on my own phone, with sources linked.</p>
+<div><h2 id="about-title">Hi, I'm Zibno</h2><p>I cover new FPS and fighting games, the ones with the most hype, as soon as they launch, often before they reach the rest of the world. Every guide is checked on my own phone, with sources linked.</p>
 <p class="stats"><span><b>${STATS.subs}</b>subscribers</span><span><b>${STATS.videos}</b>videos</span><span><b>${STATS.top}</b>top video</span></p></div>
 <a class="btn" href="${YT}?sub_confirmation=1" target="_blank" rel="noopener">Subscribe</a>
 </div>
-</section>`, { path: '/', cls: 'home', fullTitle: 'Zibno: China-first mobile shooters in plain English', ld: [
+</section>`, { path: '/', cls: 'home', fullTitle: 'Zibno: new FPS and fighting games, covered first', ld: [
     { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Zibno', url: abs('/'), publisher: { ...AUTHOR, sameAs: SOCIAL.map((s) => s[2]) } }] }));
 }
 
 // ---------------------------------------------------------------- release tracker
-writeFileSync('release-tracker.html', page('Release tracker: China-first mobile shooters', 'When China-first mobile shooters come out worldwide: Valorant Mobile, High Energy Heroes, Delta Force and Ace Force 2. Official dates only, with sources.', `
+writeFileSync('release-tracker.html', page('Release tracker: new FPS games', 'When the most anticipated new FPS games launch worldwide: Valorant Mobile, High Energy Heroes, Delta Force and Ace Force 2. Official dates only, with sources.', `
 <header class="phead"><p class="crumb"><a href="/">Home</a> / Release tracker</p><h1>Release tracker</h1>
-<p class="lede">When the mobile shooters that launch in China first come out worldwide. I only list a date when it has been officially announced or reported from an official source. Everything else says "not announced", whatever other sites claim.</p>
+<p class="lede">When the most anticipated new games I cover launch worldwide. Several of them release in China first, so both dates are listed. I only list a date when it has been officially announced or reported from an official source. Everything else says "not announced", whatever other sites claim.</p>
 <p class="checked">Last checked ${longDate(CHECKED)}</p></header>
 <div class="tracker big"><table><thead><tr><th>Game</th><th>Made by</th><th>China</th><th>Worldwide</th><th>Where it stands</th></tr></thead><tbody>
 ${TRACKER.map((t) => { const h = hubOf(t.game.replace(/ \(mobile\)$/, '')); return `<tr><th scope="row">${h ? `<a href="/guides/${h.slug}.html">${esc(t.game)}</a>` : esc(t.game)}</th><td data-label="Made by">${esc(t.by)}</td><td data-label="China">${esc(t.china || '—')}</td><td data-label="Worldwide">${t.global ? `<b>${esc(t.global)}</b>` : '<span class="na">Not announced</span>'}</td><td data-label="Where it stands">${esc(t.note)}<span class="tsrc">${t.src.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(l)}</a>`).join('')}</span></td></tr>`; }).join('\n')}
@@ -402,8 +402,8 @@ ${TRACKER.map((t) => { const h = hubOf(t.game.replace(/ \(mobile\)$/, '')); retu
 {
   const games = [...new Set(PATCHES.map((p) => p.game))];
   const waiting = HUB.filter((h) => !games.includes(h.game) && h.status !== 'unclear');
-  writeFileSync('patch-notes.html', page('Patch notes in English', 'Updates for China-first mobile shooters summed up in English: Delta Force seasons and patches, with a link to every source.', `
-<header class="phead"><p class="crumb"><a href="/">Home</a> / Patch notes</p><h1>Patch notes in English</h1>
+  writeFileSync('patch-notes.html', page('Patch notes', 'Updates for the games Zibno covers, summed up in a few lines: Delta Force seasons and patches, with a link to every source.', `
+<header class="phead"><p class="crumb"><a href="/">Home</a> / Patch notes</p><h1>Patch notes</h1>
 <p class="lede">Every big update in a few lines, newest first. Each one links to its source, and says when it is reported rather than taken from official notes.</p>
 <div class="chips">${games.map((g) => `<a class="chip" href="#${slugify(g)}">${esc(g)} <i>${PATCHES.filter((p) => p.game === g).length}</i></a>`).join('')}</div></header>
 ${games.map((g) => `<section class="sec tight" id="${slugify(g)}"><header class="sec-head"><h2>${esc(g)}</h2>${hubOf(g) ? `<a class="more" href="/guides/${hubOf(g).slug}.html">${esc(g)} hub</a>` : ''}</header><div class="patches">${PATCHES.filter((p) => p.game === g).map((p) => patchItem(p, false)).join('')}</div></section>`).join('\n')}
@@ -414,8 +414,8 @@ ${waiting.length ? `<p class="back">Coming next: ${waiting.map((h) => `<a href="
 // k: kind label, t: title, d: one line, u: link, x: extra words to match, w: weight
 const INDEX = [
   { k: 'Tool', t: 'Settings glossary', d: `${GLOSSARY.length} settings explained in plain English`, u: '/guides/settings-glossary.html', x: 'settings options menu explained', w: 6 },
-  { k: 'Tool', t: 'Release tracker', d: 'When China-first shooters come out worldwide', u: '/release-tracker.html', x: 'global release date launch when worldwide', w: 6 },
-  { k: 'Tool', t: 'Patch notes in English', d: 'Every big update summed up, with sources', u: '/patch-notes.html', x: 'update season patch new changes', w: 6 },
+  { k: 'Tool', t: 'Release tracker', d: 'When the most anticipated games launch worldwide', u: '/release-tracker.html', x: 'global release date launch when worldwide', w: 6 },
+  { k: 'Tool', t: 'Patch notes', d: 'Every big update summed up, with sources', u: '/patch-notes.html', x: 'update season patch new changes', w: 6 },
   ...CATEGORIES.map((c) => ({ k: 'Game', t: c.game, d: hubOf(c.game) ? hubOf(c.game).line : `${SORTED.filter((g) => g.game === c.game).length} guides`, u: `/guides/${c.slug}.html`, x: c.intro, w: 7 })),
   ...HUB.filter((h) => h.play).map((h) => ({ k: 'Guide', t: `How to play ${h.game}`, d: 'Download, login and lag fixes', u: playPath(h), x: `${h.game} download install login account apk ios android ping lag`, w: 5 })),
   ...SORTED.map((g) => ({ k: g.news ? 'News' : 'Guide', t: g.title, d: g.description, u: `/guides/${g.slug}.html`, x: `${g.game} ${g.body.filter(([t]) => t === 'h2').map(([, v]) => plain(v)).join(' ')}`, w: 3 })),
