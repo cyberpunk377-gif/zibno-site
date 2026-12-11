@@ -1,6 +1,8 @@
 // Shared behaviour for every page: theme switch, mobile menu, instant search, filters, guide contents highlight.
 // the stylesheet is linked in each page's <head> (tools/build-pages.js), so pages never draw unstyled first
 
+import './ball.js'; // the spinning ball logo in the header
+
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
