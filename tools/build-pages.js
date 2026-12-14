@@ -13,7 +13,15 @@ const SITE_URL = (process.env.SITE_URL || '').replace(/\/$/, '');
 const EMAIL = process.env.CONTACT_EMAIL || ''; // shown on the privacy, about, contact and terms pages when set
 const YT = 'https://www.youtube.com/@Zibnoofficial';
 const SOCIAL = [['YouTube', '@Zibnoofficial', YT], ['X (Twitter)', '@zibnoapex', 'https://twitter.com/zibnoapex'], ['Telegram', 't.me/zibnoofficial', 'https://t.me/zibnoofficial'], ['TikTok', '@zibnoofficial', 'https://www.tiktok.com/@zibnoofficial']];
-const STATS = { subs: '6.9K', videos: '682', top: '91K' }; // channel numbers, update by hand
+const STATS = { subs: '7.1K', videos: '697', top: '91K' }; // channel numbers, update by hand
+// a search on the channel itself, so each game card opens every video about that game
+const ytSearch = (q) => `${YT}/search?query=${encodeURIComponent(q)}`;
+const WATCH = [
+  ['Valorant Mobile', '/hero/card_valorant.jpg', 'valorant mobile', 'Settings, agents and the China version'],
+  ['Delta Force', '/hero/card_deltaforce.jpg', 'delta force', 'Loadouts, gyro and every season'],
+  ['Apex Legends Mobile', '/hero/card_apex.jpg', 'apex legends mobile', 'From launch to the fan revival'],
+  ['High Energy Heroes', '/videos/49PDoCBdHwA.jpg', 'high energy heroes', 'Tencent\'s hero battle royale'],
+];
 const YEAR = new Date().getFullYear();
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -51,7 +59,7 @@ const catOf = (game) => CATEGORIES.find((c) => c.game === game);
 const hubOf = (game) => HUB.find((h) => h.game === game);
 const playPath = (h) => `/guides/how-to-play-${h.slug}.html`;
 
-const NAV = [['Games', '/#games'], ['Guides', '/guides/'], ['Settings', '/guides/settings-glossary.html'], ['Release tracker', '/release-tracker.html'], ['Patch notes', '/patch-notes.html'], ['Videos', '/#videos']];
+const NAV = [['Games', '/#games'], ['Guides', '/guides/'], ['Settings', '/guides/settings-glossary.html'], ['Release tracker', '/release-tracker.html'], ['Patch notes', '/patch-notes.html'], ['Watch', '/#watch']];
 
 // ---------------------------------------------------------------- page shell
 // the Zibno mark: the channel's tilted mint-green Z with a black outline, as a vector (header, footer, favicon)
@@ -115,7 +123,7 @@ ${ld.map(ldTag).join('\n')}
 <div class="wrap foot-in">
 <div><a class="logo" href="/" aria-label="Zibno home">${MARK}<span>Zibno</span></a><p>Guides, videos and release news for new FPS and fighting games.</p></div>
 <div><h3>Guides</h3><ul><li><a href="/guides/">All guides</a></li>${CATEGORIES.map((c) => `<li><a href="/guides/${c.slug}.html">${esc(c.game)}</a></li>`).join('')}</ul></div>
-<div><h3>Tools and play</h3><ul><li><a href="/release-tracker.html">Release tracker</a></li><li><a href="/patch-notes.html">Patch notes</a></li><li><a href="/guides/settings-glossary.html">Settings glossary</a></li><li><a href="/play/orbit-hop/index.html">Orbit Hop</a></li><li><a href="/play/voltlane/index.html">Voltlane</a></li><li><a href="/#videos">Videos</a></li></ul></div>
+<div><h3>Tools and play</h3><ul><li><a href="/release-tracker.html">Release tracker</a></li><li><a href="/patch-notes.html">Patch notes</a></li><li><a href="/guides/settings-glossary.html">Settings glossary</a></li><li><a href="/play/orbit-hop/index.html">Orbit Hop</a></li><li><a href="/play/voltlane/index.html">Voltlane</a></li><li><a href="/#watch">Watch by game</a></li><li><a href="/#screen">Screen Hz test</a></li></ul></div>
 <div><h3>Zibno</h3><ul><li><a href="/about.html">About</a></li><li><a href="/contact.html">Contact</a></li>${SOCIAL.map(([n, , h]) => `<li>${ext(h, n)}</li>`).join('')}<li><a href="/privacy.html">Privacy</a></li><li><a href="/terms.html">Terms</a></li></ul></div>
 </div>
 <p class="wrap legal">© ${YEAR} Zibno. Zibno is an independent creator and is not affiliated with or endorsed by Riot Games, Tencent, TiMi, Electronic Arts or Respawn. Game names and images belong to their owners. Some links on this site are affiliate links; I may earn a commission at no cost to you.</p>
@@ -270,18 +278,18 @@ for (const c of CATEGORIES) {
   const h = hubOf(c.game);
   const settings = h ? h.settings.map((s) => GUIDES.find((g) => g.slug === s)) : [];
   const patches = PATCHES.filter((p) => p.game === c.game);
-  const vids = gameVideos(c.game);
+  const vids = ytSearch(c.game);
   const inGloss = (game) => GLOSSARY_GAMES.has(game);
   writeFileSync(`guides/${c.slug}.html`, page(h ? `${c.game}: how to play, settings in English and updates` : `${c.game} guides`, h ? `${c.game} hub by Zibno: ${h.line} How to download and log in, every settings menu in English, patch notes and videos.` : `${c.game} guides by Zibno: ${list.length} guides.`, `
 <header class="phead hubhead"><p class="crumb"><a href="/">Home</a> / <a href="/#games">Games</a> / ${esc(c.game)}</p>
 <h1>${esc(c.game)}</h1>
 ${h ? `<p class="hubline">${statusBadge(h)}<span>${esc(h.line)}</span></p>` : ''}
 <p class="lede">${esc(c.intro)}</p>
-${h ? `<div class="actions">${h.play ? `<a class="btn green" href="${playPath(h)}">How to play</a>` : ''}${settings.length ? `<a class="btn ghost" href="#settings">Settings in English</a>` : ''}${patches.length ? `<a class="btn ghost" href="#updates">Patch notes</a>` : ''}${vids.length ? `<a class="btn ghost" href="#videos">Videos</a>` : ''}</div>` : ''}
+${h ? `<div class="actions">${h.play ? `<a class="btn green" href="${playPath(h)}">How to play</a>` : ''}${settings.length ? `<a class="btn ghost" href="#settings">Settings in English</a>` : ''}${patches.length ? `<a class="btn ghost" href="#updates">Patch notes</a>` : ''}${ext(vids, 'Videos on YouTube').replace('<a ', '<a class="btn ghost" ')}</div>` : ''}
 </header>
 ${settings.length ? `<section class="sec tight" id="settings"><header class="sec-head"><div><h2>Settings in English</h2><p>Every menu translated, with what each option does.</p></div>${inGloss(c.game) ? `<a class="more" href="/guides/settings-glossary.html#${slugify(c.game)}">Search the glossary</a>` : ''}</header><div class="grid">${settings.map(card).join('')}</div></section>` : ''}
 ${patches.length ? `<section class="sec tight" id="updates"><header class="sec-head"><div><h2>Latest updates</h2><p>Each update in a few lines, with the source.</p></div><a class="more" href="/patch-notes.html">All patch notes</a></header><div class="patches">${patches.slice(0, 3).map((p) => patchItem(p, false)).join('')}</div></section>` : ''}
-${vids.length ? `<section class="sec tight" id="videos"><header class="sec-head"><div><h2>Videos</h2><p>From the Zibno channel.</p></div>${ext(`${YT}/videos`, '<span class="more">All videos</span>')}</header><div class="grid vids">${vids.slice(0, 6).join('')}</div></section>` : ''}
+<section class="sec tight" id="videos"><a class="watchbar" href="${vids}" target="_blank" rel="noopener"><i class="yt" aria-hidden="true"></i><span><b>Every ${esc(c.game)} video on my channel</b><em>Opens a search on YouTube, newest uploads included</em></span><span class="go">Watch →</span></a></section>
 <section class="sec tight" id="guides"><header class="sec-head"><h2>All ${esc(c.game)} guides</h2></header>
 <div class="grid">${list.map(card).join('')}</div></section>
 <p class="back"><a href="/guides/">See all ${GUIDES.length} guides</a></p>`, { path, image: c.image, cls: 'list', ld: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${c.game} guides`, hasPart: list.map((g) => ({ '@type': 'Article', headline: g.title, url: abs(`/guides/${g.slug}.html`) })) }] }));
@@ -349,9 +357,19 @@ ${finder('hq', 'Search a game, setting or guide…', true)}
 <div class="patches">${PATCHES.slice(0, 2).map((p) => patchItem(p)).join('')}</div>
 </section>
 
-<section class="wrap sec reveal" id="latest-videos" aria-labelledby="lv-title">
-<header class="sec-head"><div><h2 id="lv-title">Latest videos</h2><p>Each one linked to the guide for that game.</p></div>${ext(`${YT}/videos`, `<span class="more">All ${STATS.videos} videos</span>`)}</header>
-<div class="grid vids">${LATEST.slice(1, 9).map(latestCard).join('')}</div>
+<section class="wrap sec reveal" id="watch" aria-labelledby="watch-title">
+<header class="sec-head"><div><h2 id="watch-title">Watch by game</h2><p>Pick a game to see every video I've made on it, straight on YouTube. Or search the whole channel.</p></div>${ext(`${YT}/videos`, `<span class="more">All ${STATS.videos} videos</span>`)}</header>
+<form class="ytsearch" action="${YT}/search" method="get" target="_blank" role="search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z" fill="currentColor"/></svg><input name="query" type="search" placeholder="Search my channel: gyro, sensitivity, download…" aria-label="Search the Zibno YouTube channel" required><button class="btn green" type="submit">Search YouTube</button></form>
+<div class="wcards">${WATCH.map(([g, img, q, line]) => `<a class="wcard" href="${ytSearch(q)}" target="_blank" rel="noopener" style="--img:url(${img})"><span class="wtop"><i class="yt" aria-hidden="true"></i>YouTube</span><b>${esc(g)}</b><span>${esc(line)}</span><em>Watch videos →</em></a>`).join('')}</div>
+</section>
+
+<section class="wrap sec reveal" id="screen" aria-labelledby="hz-title">
+<div class="hztool" data-hz>
+<div><span class="tag">Free tool · runs on your device</span><h2 id="hz-title">How many FPS can your screen actually show?</h2>
+<p>A game can say 90 or 120 FPS, but you only see as many frames as your screen refreshes. Tap the button and keep the page still for two seconds: this measures the refresh rate your browser is running at right now.</p>
+<button class="btn green" type="button" data-hz-run>Test my screen</button></div>
+<div class="hzout" aria-live="polite"><b data-hz-val>—</b><span data-hz-unit>Hz</span><p data-hz-msg>Your result shows here. Nothing is uploaded.</p></div>
+</div>
 </section>
 
 <section class="wrap sec reveal" aria-labelledby="latest-title">
@@ -359,11 +377,6 @@ ${finder('hq', 'Search a game, setting or guide…', true)}
 <div class="grid">${SORTED.slice(0, 4).map(card).join('')}</div>
 </section>
 
-<section class="wrap sec reveal" id="videos" aria-labelledby="vids-title">
-<header class="sec-head"><div><h2 id="vids-title">Most watched</h2><p>From the Zibno Official channel.</p></div>${ext(`${YT}/videos`, `<span class="more">All ${STATS.videos} videos</span>`)}</header>
-<div class="chips filters" role="tablist" aria-label="Filter videos by game" data-filter="#vids"><button class="chip" role="tab" data-game="all" aria-selected="true">Top picks</button>${vgames.map((k) => `<button class="chip" role="tab" data-game="${k}" aria-selected="false">${esc(VIDEO_GAMES[k])}</button>`).join('')}</div>
-<div class="grid vids" id="vids">${VIDEOS.map(vid).join('')}</div>
-</section>
 
 <section class="wrap sec reveal" id="play" aria-labelledby="play-title">
 <header class="sec-head"><div><h2 id="play-title">Free games</h2><p>Made by me. They run in your browser, no download.</p></div></header>
@@ -416,6 +429,8 @@ const INDEX = [
   { k: 'Tool', t: 'Settings glossary', d: `${GLOSSARY.length} settings explained in plain English`, u: '/guides/settings-glossary.html', x: 'settings options menu explained', w: 6 },
   { k: 'Tool', t: 'Release tracker', d: 'When the most anticipated games launch worldwide', u: '/release-tracker.html', x: 'global release date launch when worldwide', w: 6 },
   { k: 'Tool', t: 'Patch notes', d: 'Every big update summed up, with sources', u: '/patch-notes.html', x: 'update season patch new changes', w: 6 },
+  { k: 'Tool', t: 'Screen Hz test', d: 'How many FPS your screen can really show', u: '/#screen', x: 'fps hz refresh rate 90 120 screen test', w: 6 },
+  ...WATCH.map(([g, , q]) => ({ k: 'Video', t: `${g} videos`, d: 'Every video on the Zibno channel for this game', u: ytSearch(q), x: `${g} youtube video watch`, w: 4 })),
   ...CATEGORIES.map((c) => ({ k: 'Game', t: c.game, d: hubOf(c.game) ? hubOf(c.game).line : `${SORTED.filter((g) => g.game === c.game).length} guides`, u: `/guides/${c.slug}.html`, x: c.intro, w: 7 })),
   ...HUB.filter((h) => h.play).map((h) => ({ k: 'Guide', t: `How to play ${h.game}`, d: 'Download, login and lag fixes', u: playPath(h), x: `${h.game} download install login account apk ios android ping lag`, w: 5 })),
   ...SORTED.map((g) => ({ k: g.news ? 'News' : 'Guide', t: g.title, d: g.description, u: `/guides/${g.slug}.html`, x: `${g.game} ${g.body.filter(([t]) => t === 'h2').map(([, v]) => plain(v)).join(' ')}`, w: 3 })),

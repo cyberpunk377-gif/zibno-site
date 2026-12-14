@@ -150,3 +150,31 @@ if (toc.length && 'IntersectionObserver' in window) {
   }, { rootMargin: '-80px 0px -70% 0px' });
   map.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
 }
+
+// ---------------------------------------------------------------- screen refresh-rate test (home page)
+// counts animation frames for two seconds: the browser draws one per screen refresh, so the median gap gives the Hz
+const hz = $('[data-hz]');
+if (hz) {
+  const run = $('[data-hz-run]', hz), val = $('[data-hz-val]', hz), msg = $('[data-hz-msg]', hz);
+  const COMMON = [30, 48, 50, 60, 75, 90, 100, 120, 144, 165, 240];
+  run.addEventListener('click', () => {
+    run.disabled = true; run.textContent = 'Measuring… keep still';
+    val.textContent = '…'; msg.textContent = 'Counting frames for two seconds.';
+    const gaps = []; let last = 0; const end = performance.now() + 2000;
+    const tick = (t) => {
+      if (last) gaps.push(t - last);
+      last = t;
+      if (t < end) return requestAnimationFrame(tick);
+      gaps.sort((a, b) => a - b);
+      const raw = 1000 / gaps[Math.floor(gaps.length / 2)];
+      const near = COMMON.find((c) => Math.abs(c - raw) / c < 0.06);
+      const n = near || Math.round(raw);
+      val.textContent = n;
+      msg.innerHTML = n >= 115 ? `Your screen is showing ${n} frames a second. Set the game to 120 FPS if it offers it, and keep the phone cool so it holds.`
+        : n >= 85 ? `Your screen is showing ${n} frames a second. Pick 90 FPS in game: more than that will not appear on this screen.`
+        : `Your browser is drawing ${n} frames a second. If your phone has a 90 or 120 Hz screen, check the refresh setting and turn off battery saver, then test again. <a href="/guides/mobile-shooter-lag-fps-overheating-fix.html">Fix lag and FPS</a>`;
+      run.disabled = false; run.textContent = 'Test again';
+    };
+    requestAnimationFrame(tick);
+  });
+}

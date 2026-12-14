@@ -162,6 +162,7 @@ export const PATCHES = [
 
 // Latest uploads from the channel's public feed (11 December 2026). guide: a hub slug or a guide slug the video belongs with.
 export const LATEST = [
+  ['GJRKJ8x9jlA', '2026-12-14', 'They brought back Apex Legends Mobile without EA\'s permission', 'Apex', ''],
   ['6Y0TUc7-jBI', '2026-12-08', 'Why your phone can\'t run 90 FPS (it\'s not your phone)', 'FPS basics', 'mobile-shooter-lag-fps-overheating-fix'],
   ['usD4A2DXOjw', '2026-11-29', 'They turned the Blue Zone into a bomb plant', 'PUBG', ''],
   ['TcXtg0gFitQ', '2026-11-28', 'Why does every new shooter feel like Warzone', 'Shooters', ''],
