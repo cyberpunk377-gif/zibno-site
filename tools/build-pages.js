@@ -7,7 +7,7 @@ import { GUIDES } from '../content/guides.js';
 import { ARCHIVED_GUIDES } from '../content/archived-guides.js';
 import { GAMES as VIDEO_GAMES, VIDEOS } from '../src/videos.js';
 import { HUB, TRACKER, PATCHES, LATEST, CHECKED } from '../content/hub.js';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 
 const SITE_URL = (process.env.SITE_URL || '').replace(/\/$/, '');
 const EMAIL = process.env.CONTACT_EMAIL || ''; // shown on the privacy, about, contact and terms pages when set
@@ -136,7 +136,9 @@ ${script}</body>
 
 const AUTHOR = { '@type': 'Person', name: 'Zibno', url: YT };
 // guides written from the web may have no video of mine: they use game art instead (g.image)
-const thumb = (g) => (g.video ? `/videos/${g.video}.jpg` : g.image);
+// every guide has its own generated cover in public/covers/g/<slug>.jpg; older art is the fallback
+const cover = (g) => (existsSync(new URL(`../public/covers/g/${g.slug}.jpg`, import.meta.url)) ? `/covers/g/${g.slug}.jpg` : null);
+const thumb = (g) => cover(g) || (g.video ? `/videos/${g.video}.jpg` : g.image);
 const kick = (g) => (g.news ? 'News' : esc(g.game));
 // reading time from the guide's own text, about 220 words a minute
 const mins = (g) => Math.max(1, Math.round((JSON.stringify(g.body).replace(/<[^>]*>/g, ' ').match(/[A-Za-z0-9']+/g) || []).length / 220));
@@ -166,7 +168,7 @@ for (const g of GUIDES) {
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [...crumbs, [g.title, path]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(item) })) },
   ];
   if (faq) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq[1].map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) });
-  const credit = g.video ? (g.relatedVideo ? 'Related video on my channel' : 'Based on my video') : g.image.startsWith('/covers/') ? 'Cover by Zibno' : 'Game art belongs to its owners';
+  const credit = g.video ? (g.relatedVideo ? 'Related video on my channel' : 'Based on my video') : cover(g) || g.image.startsWith('/covers/') ? 'Cover by Zibno' : 'Game art belongs to its owners';
   writeFileSync(`guides/${g.slug}.html`, page(g.title, g.description, `<div class="progress" aria-hidden="true"></div>
 <div class="wrap">
 <header class="ghead">
@@ -177,7 +179,7 @@ for (const g of GUIDES) {
 </header>
 <div class="glayout">
 <div>
-<figure class="gfig"><img src="${thumb(g)}" alt="${esc(g.video ? `${g.title}, video thumbnail` : g.game)}" width="1280" height="720" fetchpriority="high"><figcaption>${credit}</figcaption>${g.video ? `<a class="watch" href="https://www.youtube.com/watch?v=${g.video}" target="_blank" rel="noopener"><i aria-hidden="true"></i>Watch the video</a>` : ''}</figure>
+<figure class="gfig"><img src="${thumb(g)}" alt="${esc(cover(g) ? g.title : g.video ? `${g.title}, video thumbnail` : g.game)}" width="1280" height="720" fetchpriority="high"><figcaption>${credit}</figcaption>${g.video ? `<a class="watch" href="https://www.youtube.com/watch?v=${g.video}" target="_blank" rel="noopener"><i aria-hidden="true"></i>Watch the video</a>` : ''}</figure>
 ${toc.length > 2 ? `<details class="toc-m"><summary>On this page</summary>${tocList}</details>` : ''}
 <article class="prose">
 ${g.body.map(block).join('\n')}
