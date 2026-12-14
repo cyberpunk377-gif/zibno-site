@@ -40,12 +40,23 @@
 <dialog class="search" aria-label="Search"><div class="finder" role="search"><label class="finder-box"><span class="sr-only">Search Zibno</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="dq" type="search" placeholder="Search guides, settings, games…" autocomplete="off" spellcheck="false" aria-controls="dq-r"></label><ul class="results" id="dq-r" role="listbox"></ul></div></dialog>
 <main id="main">
 <section class="hero">
-<div class="wrap">
+<div class="wrap hero-grid">
+<div class="hztool" id="screen" data-hz aria-labelledby="hz-title">
+<div class="hzhead"><span class="tag">Free tool · runs on your phone</span><h2 id="hz-title">Test your screen FPS</h2><p>Hold still, tap the button and see how many frames your screen really shows, in 3 seconds.</p></div>
+<div class="hzring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" data-hz-arc pathLength="100"/></svg><div><b data-hz-val>—</b><span>Hz</span></div></div>
+<button class="btn green hzgo" type="button" data-hz-run><span>Test my screen</span></button>
+<div class="hzstats" aria-live="polite"><span><em>Frame time</em><b data-hz-ft>—</b></span><span><em>Stability</em><b data-hz-st>—</b></span><span><em>Best FPS</em><b data-hz-best>—</b></span></div>
+<div class="hztiers" aria-hidden="true"><span data-tier="30">30</span><span data-tier="60">60</span><span data-tier="90">90</span><span data-tier="120">120</span><span data-tier="144">144</span></div>
+<div class="hztrack" aria-hidden="true"><i data-hz-ball></i></div>
+<p class="hzmsg" data-hz-msg>The dot moves once per frame: the higher your Hz, the smoother it glides. Nothing is uploaded.</p>
+</div>
+<div class="hero-main">
 <p class="eyebrow"><b>On air</b>4 games covered right now</p>
 <h1>New FPS and fighting games, <em>covered first.</em></h1>
 <p class="hero-dek">I cover the newest FPS and fighting games with the most hype, not every release. How to play, the best settings, release dates and patch notes, for each game I cover.</p>
 <div class="finder" role="search"><label class="finder-box"><span class="sr-only">Search Zibno</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="hq" type="search" placeholder="Search a game, setting or guide…" autocomplete="off" spellcheck="false" aria-controls="hq-r"><kbd>/</kbd></label><ul class="results" id="hq-r" role="listbox"></ul></div>
 <div class="chips"><a class="chip" href="/guides/valorant-mobile.html">Valorant Mobile</a><a class="chip" href="/guides/delta-force.html">Delta Force</a><a class="chip" href="/guides/high-energy-heroes.html">High Energy Heroes</a><a class="chip" href="/guides/ace-force-2.html">Ace Force 2</a><a class="chip" href="/release-tracker.html">Release tracker</a></div>
+</div>
 </div>
 </section>
 
@@ -78,20 +89,6 @@
 <div class="wcards"><a class="wcard" href="https://www.youtube.com/@Zibnoofficial/search?query=valorant%20mobile" target="_blank" rel="noopener" style="--img:url(/hero/card_valorant.jpg)"><span class="wtop"><i class="yt" aria-hidden="true"></i>YouTube</span><b>Valorant Mobile</b><span>Settings, agents and the China version</span><em>Watch videos →</em></a><a class="wcard" href="https://www.youtube.com/@Zibnoofficial/search?query=delta%20force" target="_blank" rel="noopener" style="--img:url(/hero/card_deltaforce.jpg)"><span class="wtop"><i class="yt" aria-hidden="true"></i>YouTube</span><b>Delta Force</b><span>Loadouts, gyro and every season</span><em>Watch videos →</em></a><a class="wcard" href="https://www.youtube.com/@Zibnoofficial/search?query=apex%20legends%20mobile" target="_blank" rel="noopener" style="--img:url(/hero/card_apex.jpg)"><span class="wtop"><i class="yt" aria-hidden="true"></i>YouTube</span><b>Apex Legends Mobile</b><span>From launch to the fan revival</span><em>Watch videos →</em></a><a class="wcard" href="https://www.youtube.com/@Zibnoofficial/search?query=high%20energy%20heroes" target="_blank" rel="noopener" style="--img:url(/videos/49PDoCBdHwA.jpg)"><span class="wtop"><i class="yt" aria-hidden="true"></i>YouTube</span><b>High Energy Heroes</b><span>Tencent's hero battle royale</span><em>Watch videos →</em></a></div>
 </section>
 
-<section class="wrap sec reveal" id="screen" aria-labelledby="hz-title">
-<div class="hztool" data-hz>
-<div class="hzinfo"><span class="tag">Free tool · runs on your device</span><h2 id="hz-title">How many FPS can your screen actually show?</h2>
-<p>A game can say 90 or 120 FPS, but you only see as many frames as your screen refreshes. Hold your phone still and tap the button: in three seconds you get your real refresh rate, how stable it is, and which FPS setting to pick.</p>
-<button class="btn green hzgo" type="button" data-hz-run><span>Test my screen</span></button>
-<div class="hztrack" aria-hidden="true"><i data-hz-ball></i></div>
-<p class="hznote">The dot above moves once per frame. The higher your Hz, the smoother it glides. Nothing is uploaded.</p></div>
-<div class="hzout" aria-live="polite">
-<div class="hzring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" data-hz-arc pathLength="100"/></svg><div><b data-hz-val>—</b><span>Hz</span></div></div>
-<div class="hzstats"><span><em>Frame time</em><b data-hz-ft>—</b></span><span><em>Stability</em><b data-hz-st>—</b></span><span><em>Best FPS setting</em><b data-hz-best>—</b></span></div>
-<div class="hztiers" aria-hidden="true"><span data-tier="30">30</span><span data-tier="60">60</span><span data-tier="90">90</span><span data-tier="120">120</span><span data-tier="144">144</span></div>
-<p class="hzmsg" data-hz-msg>Tap the button to start.</p></div>
-</div>
-</section>
 
 <section class="wrap sec reveal" aria-labelledby="latest-title">
 <header class="sec-head"><div><h2 id="latest-title">Latest guides</h2><p>Fresh settings, downloads and news.</p></div><a class="more" href="/guides/">All 18</a></header>

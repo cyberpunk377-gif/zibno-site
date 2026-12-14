@@ -329,12 +329,23 @@ ${block(['src', h.src])}
   };
   writeFileSync('index.html', page('Zibno: new FPS and fighting games, covered first', 'Zibno covers the newest, most anticipated FPS and fighting games: how to play, settings explained, release dates and patch notes for Valorant Mobile, Delta Force, High Energy Heroes and Ace Force 2.', `
 <section class="hero">
-<div class="wrap">
+<div class="wrap hero-grid">
+<div class="hztool" id="screen" data-hz aria-labelledby="hz-title">
+<div class="hzhead"><span class="tag">Free tool · runs on your phone</span><h2 id="hz-title">Test your screen FPS</h2><p>Hold still, tap the button and see how many frames your screen really shows, in 3 seconds.</p></div>
+<div class="hzring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" data-hz-arc pathLength="100"/></svg><div><b data-hz-val>—</b><span>Hz</span></div></div>
+<button class="btn green hzgo" type="button" data-hz-run><span>Test my screen</span></button>
+<div class="hzstats" aria-live="polite"><span><em>Frame time</em><b data-hz-ft>—</b></span><span><em>Stability</em><b data-hz-st>—</b></span><span><em>Best FPS</em><b data-hz-best>—</b></span></div>
+<div class="hztiers" aria-hidden="true">${[30, 60, 90, 120, 144].map((t) => `<span data-tier="${t}">${t}</span>`).join('')}</div>
+<div class="hztrack" aria-hidden="true"><i data-hz-ball></i></div>
+<p class="hzmsg" data-hz-msg>The dot moves once per frame: the higher your Hz, the smoother it glides. Nothing is uploaded.</p>
+</div>
+<div class="hero-main">
 <p class="eyebrow"><b>On air</b>${HUB.length} games covered right now</p>
 <h1>New FPS and fighting games, <em>covered first.</em></h1>
 <p class="hero-dek">I cover the newest FPS and fighting games with the most hype, not every release. How to play, the best settings, release dates and patch notes, for each game I cover.</p>
 ${finder('hq', 'Search a game, setting or guide…', true)}
 <div class="chips">${HUB.map((h) => `<a class="chip" href="/guides/${h.slug}.html">${esc(h.game)}</a>`).join('')}<a class="chip" href="/release-tracker.html">Release tracker</a></div>
+</div>
 </div>
 </section>
 
@@ -377,20 +388,6 @@ ${(() => {
 <div class="wcards">${WATCH.map(([g, img, q, line]) => `<a class="wcard" href="${ytSearch(q)}" target="_blank" rel="noopener" style="--img:url(${img})"><span class="wtop"><i class="yt" aria-hidden="true"></i>YouTube</span><b>${esc(g)}</b><span>${esc(line)}</span><em>Watch videos →</em></a>`).join('')}</div>
 </section>
 
-<section class="wrap sec reveal" id="screen" aria-labelledby="hz-title">
-<div class="hztool" data-hz>
-<div class="hzinfo"><span class="tag">Free tool · runs on your device</span><h2 id="hz-title">How many FPS can your screen actually show?</h2>
-<p>A game can say 90 or 120 FPS, but you only see as many frames as your screen refreshes. Hold your phone still and tap the button: in three seconds you get your real refresh rate, how stable it is, and which FPS setting to pick.</p>
-<button class="btn green hzgo" type="button" data-hz-run><span>Test my screen</span></button>
-<div class="hztrack" aria-hidden="true"><i data-hz-ball></i></div>
-<p class="hznote">The dot above moves once per frame. The higher your Hz, the smoother it glides. Nothing is uploaded.</p></div>
-<div class="hzout" aria-live="polite">
-<div class="hzring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" data-hz-arc pathLength="100"/></svg><div><b data-hz-val>—</b><span>Hz</span></div></div>
-<div class="hzstats"><span><em>Frame time</em><b data-hz-ft>—</b></span><span><em>Stability</em><b data-hz-st>—</b></span><span><em>Best FPS setting</em><b data-hz-best>—</b></span></div>
-<div class="hztiers" aria-hidden="true">${[30, 60, 90, 120, 144].map((t) => `<span data-tier="${t}">${t}</span>`).join('')}</div>
-<p class="hzmsg" data-hz-msg>Tap the button to start.</p></div>
-</div>
-</section>
 
 <section class="wrap sec reveal" aria-labelledby="latest-title">
 <header class="sec-head"><div><h2 id="latest-title">Latest guides</h2><p>Fresh settings, downloads and news.</p></div><a class="more" href="/guides/">All ${GUIDES.length}</a></header>
