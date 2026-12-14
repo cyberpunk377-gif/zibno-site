@@ -30,7 +30,7 @@ const shoot = async (ctx, name, path, fn?) => {
 for (const scheme of ['light', 'dark'] as const) {
   const d = await b.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: scheme });
   await shoot(d, `d-${scheme}-hero`, '/');
-  await shoot(d, `d-${scheme}-search`, '/', async (p) => { await p.fill('#hq', 'gyro'); await Bun.sleep(500); });
+  await shoot(d, `d-${scheme}-search`, '/', async (p) => { const q = (await p.$('#hq')) ? '#hq' : '[data-decoder-q]'; await p.fill(q, 'gyro'); await Bun.sleep(500); });
   if (scheme === 'light') {
     await shoot(d, 'd-home-full', '/');
     await shoot(d, 'd-guide', '/guides/valorant-mobile-basic-settings.html');

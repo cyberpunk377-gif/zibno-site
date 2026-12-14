@@ -316,102 +316,278 @@ ${block(['src', h.src])}
 </article>`, { path, image: h.image, type: 'article', ld: [{ '@context': 'https://schema.org', '@type': 'HowTo', name: `How to play ${h.game}`, step: toc.map(([, t], i) => ({ '@type': 'HowToStep', position: i + 1, name: t })) }] }));
 }
 
-// ---------------------------------------------------------------- homepage
+// the header icons of the homepage (YouTube, X, Telegram, TikTok)
+const SOCIAL_ICONS = `<div class="social">
+    <a href="https://www.youtube.com/@Zibnoofficial" target="_blank" rel="noopener" aria-label="YouTube"><svg viewBox="0 0 24 24"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15.1V8.9l5.8 3.1-5.8 3.1Z"/></svg></a>
+    <a href="https://twitter.com/zibnoapex" target="_blank" rel="noopener" aria-label="X (Twitter)"><svg viewBox="0 0 24 24"><path d="M17.8 3h3.1l-6.8 7.7 8 10.6h-6.3l-4.9-6.4-5.6 6.4H2.2l7.3-8.3L1.8 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.4h1.7L7.4 4.7H5.6l11.1 14.7Z"/></svg></a>
+    <a href="https://t.me/zibnoofficial" target="_blank" rel="noopener" aria-label="Telegram"><svg viewBox="0 0 24 24"><path d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.4 1.1 11.9c-1.1-.3-1.1-1.1.2-1.6L20.5 2.9c.9-.3 1.7.2 1.4 1.4Z"/></svg></a>
+    <a href="https://www.tiktok.com/@zibnoofficial" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 24 24"><path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48Z"/></svg></a>
+  </div>`;
+
+// ---------------------------------------------------------------- homepage (the "knife" design: scroll story, mascots, the Zibno balisong)
+// Its own template: src/home.css + src/home.js (three.js hero, GSAP scroll story, the knife), not the shared page() shell.
 {
-  const vid = ([id, game, title, views, top]) => `<a class="card" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" data-game="${game}"${top ? '' : ' data-extra hidden'}><figure><img src="/videos/${id}.jpg" alt="" loading="lazy" width="640" height="360"></figure><span class="card-body"><span class="tag">${esc(VIDEO_GAMES[game])}</span><b>${esc(title)}</b><em>${views} views</em></span></a>`;
-  const vgames = [...new Set(VIDEOS.map((v) => v[1]))];
-  const [nid, ndate, ntitle, ngame, nguide] = LATEST[0];
-  const gcard = (h) => {
-    const n = SORTED.filter((g) => g.game === h.game).length;
-    const hasPatch = PATCHES.some((p) => p.game === h.game);
-    const links = [h.play && ['How to play', playPath(h)], h.settings.length && ['Settings', `/guides/${h.slug}.html#settings`], hasPatch && ['Updates', `/guides/${h.slug}.html#updates`], ['All guides', `/guides/${h.slug}.html#guides`]].filter(Boolean);
-    return `<article class="gcard"><a class="gcover" href="/guides/${h.slug}.html" style="--img:url(${h.image})">${statusBadge(h)}<b>${esc(h.game)}</b><span>${n} guide${n === 1 ? '' : 's'}</span></a><p>${esc(h.line)}</p><nav class="glinks" aria-label="${esc(h.game)}">${links.map(([t, u]) => `<a href="${u}">${t}</a>`).join('')}</nav></article>`;
+  const [nid, ndate, ntitle, , nguide] = LATEST[0];
+  const desc = 'Zibno covers the newest, most anticipated FPS and fighting games: how to play, settings explained, release dates and patch notes for Valorant Mobile, Delta Force, Apex Legends Mobile and more. Plus a free screen FPS test.';
+  const title = 'Zibno: new FPS and fighting games, covered first';
+  const pad = (n) => String(n).padStart(3, '0');
+  const blank = (u) => (u.startsWith('http') ? ' target="_blank" rel="noopener"' : '');
+  const gc = (g, i) => `<a class="gc" href="/guides/${g.slug}.html"><span class="no">No. ${pad(GUIDES.length - i)}</span><img src="${thumb(g)}" alt="" loading="lazy" width="640" height="360"><span class="tag">${kick(g)}</span><b>${esc(g.title)}</b><em>${longDate(g.updated || g.date)}</em></a>`;
+  const hubc = (c) => {
+    const h = hubOf(c.game);
+    const n = SORTED.filter((g) => g.game === c.game).length;
+    return `<a class="hubc" href="/guides/${c.slug}.html"><b>${esc(c.game)}</b><span>${n} guide${n === 1 ? '' : 's'}${h ? ` · ${esc(h.statusText)}` : ''}</span><i aria-hidden="true">→</i></a>`;
   };
-  writeFileSync('index.html', page('Zibno: new FPS and fighting games, covered first', 'Zibno covers the newest, most anticipated FPS and fighting games: how to play, settings explained, release dates and patch notes for Valorant Mobile, Delta Force, High Energy Heroes and Ace Force 2.', `
-<section class="hero">
-<div class="wrap hero-grid">
-<div class="hztool" id="screen" data-hz aria-labelledby="hz-title">
-<div class="hzhead"><span class="tag">Free tool · runs on your phone</span><h2 id="hz-title">Test your screen FPS</h2><p>Hold still, tap the button and see how many frames your screen really shows, in 3 seconds.</p></div>
-<div class="hzring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" data-hz-arc pathLength="100"/></svg><div><b data-hz-val>—</b><span>Hz</span></div></div>
-<button class="btn green hzgo" type="button" data-hz-run><span>Test my screen</span></button>
-<div class="hzstats" aria-live="polite"><span><em>Frame time</em><b data-hz-ft>—</b></span><span><em>Stability</em><b data-hz-st>—</b></span><span><em>Best FPS</em><b data-hz-best>—</b></span></div>
-<div class="hztiers" aria-hidden="true">${[30, 60, 90, 120, 144].map((t) => `<span data-tier="${t}">${t}</span>`).join('')}</div>
-<div class="hztrack" aria-hidden="true"><i data-hz-ball></i></div>
-<p class="hzmsg" data-hz-msg>The dot moves once per frame: the higher your Hz, the smoother it glides. Nothing is uploaded.</p>
-</div>
-<div class="hero-main">
-<p class="eyebrow"><b>On air</b>${HUB.length} games covered right now</p>
-<h1>New FPS and fighting games, <em>covered first.</em></h1>
-<p class="hero-dek">I cover the newest FPS and fighting games with the most hype, not every release. How to play, the best settings, release dates and patch notes, for each game I cover.</p>
-${finder('hq', 'Search a game, setting or guide…', true)}
-<div class="chips">${HUB.map((h) => `<a class="chip" href="/guides/${h.slug}.html">${esc(h.game)}</a>`).join('')}<a class="chip" href="/release-tracker.html">Release tracker</a></div>
-</div>
-</div>
-</section>
+  const ticker = [...HUB.map((h) => h.game), 'Apex Legends Mobile', 'Screen FPS test', 'Release tracker', 'Patch notes', 'Settings in English'].map((t) => `<span>${esc(t.toUpperCase())}</span>`).join('');
+  const contact = [...SOCIAL.map(([n, handle, u]) => [n === 'X (Twitter)' ? 'X' : n === 'YouTube' ? 'YT' : n === 'Telegram' ? 'TG' : 'TT', n, handle, u]), ...(EMAIL ? [['@', 'Email', EMAIL, `mailto:${EMAIL}`]] : [['@', 'Contact page', 'Brand deals and collabs', '/contact.html']])];
+  writeFileSync('index.html', `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#262624">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+${SITE_URL ? `<link rel="canonical" href="${abs('/')}">\n<meta property="og:url" content="${abs('/')}">\n` : ''}<meta property="og:site_name" content="Zibno">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${abs('/og.png')}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@zibnoapex">
+${ldTag({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Zibno', url: abs('/'), publisher: { ...AUTHOR, sameAs: SOCIAL.map((s) => s[2]) } })}
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4488971638965066" crossorigin="anonymous"></script>
+</head>
+<body>
+<header class="nav">
+  <a class="logo-sm" href="#top" aria-label="Zibno home">ZIBNO</a>
+  <nav id="site-menu">
+    <a class="on" href="#top">Home</a>
+    <a href="#guides">Guides<sup>${GUIDES.length}</sup></a>
+    <a href="#updates">Updates</a>
+    <a href="#games">Games<sup>2</sup></a>
+    <a href="#contact">Contact</a>
+    <a href="#about">About</a>
+  </nav>
+  ${SOCIAL_ICONS}
+  <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-menu"><i></i><i></i><i></i></button>
+</header>
 
-${(() => {
-  // the live ticker: newest video, patches, release dates and guides, looped twice for a seamless scroll
-  const items = [
-    [`https://www.youtube.com/watch?v=${nid}`, 'New video', ntitle],
-    ...PATCHES.slice(0, 3).map((p) => [`/patch-notes.html#${slugify(`${p.game} ${p.date}`)}`, p.game, p.title]),
-    ...TRACKER.map((t) => { const h = hubOf(t.game.replace(/ \(mobile\)$/, '')); return [h ? `/guides/${h.slug}.html` : '/release-tracker.html', t.game, t.global ? `Worldwide: ${t.global}` : 'Worldwide date not announced']; }),
-    ...SORTED.slice(0, 4).map((g) => [`/guides/${g.slug}.html`, 'Guide', g.title]),
-  ];
-  const run = (hide) => items.map(([u, k, t]) => `<a href="${u}"${u.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}${hide ? ' tabindex="-1"' : ''}><b>${esc(k)}</b>${esc(t)}</a>`).join('');
-  return `<div class="ticker" role="region" aria-label="Latest news"><span class="live">Live</span><div class="tk"><div class="tk-in">${run(false)}<span aria-hidden="true" style="display:contents">${run(true)}</span></div></div></div>`;
-})()}
+<main>
+  <section id="top" class="hero">
+    <p class="wordmark" aria-hidden="true">ZIBNO</p>
+    <div class="hud-strip" aria-hidden="true">
+      <span><i class="dot"></i> LIVE &nbsp;/&nbsp; CH-01 ZIBNO OFFICIAL</span>
+      <span class="hide-s">NEW FPS &nbsp;·&nbsp; FIGHTING GAMES &nbsp;·&nbsp; COVERED FIRST</span>
+      <span class="clock">00:00:00:00</span>
+    </div>
 
-<section class="wrap sec tight reveal" aria-labelledby="new-title">
-<article class="newvid"><a class="vthumb" href="https://www.youtube.com/watch?v=${nid}" target="_blank" rel="noopener"><img src="/videos/${nid}.jpg" alt="" width="640" height="360" fetchpriority="high"><i class="yt" aria-hidden="true"></i></a>
-<div><span class="tag">New on the channel · ${longDate(ndate)}</span><h2 id="new-title">${esc(ntitle)}</h2>
-<div class="actions">${ext(`https://www.youtube.com/watch?v=${nid}`, 'Watch on YouTube').replace('<a ', '<a class="btn green" ')}${nguide ? `<a class="btn ghost" href="${toHref(nguide)}" title="${esc(toLabel(nguide))}">Read the guide</a>` : ''}</div></div></article>
-</section>
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="kicker">GAMING &nbsp;•&nbsp; GUIDE &nbsp;•&nbsp; TIPS &nbsp;•&nbsp; ENTERTAINMENT</p>
+        <h1 class="headline"><span>Game.</span> <span>Learn.</span> <span>Improve.</span> <span class="hl">Together.</span></h1>
+        <p class="hero-lede">The newest FPS and fighting games, covered first: how to play, the best settings, release dates and patch notes for Valorant Mobile, Delta Force, Apex Legends Mobile and more.</p>
+        <div class="cta">
+          <a class="btn btn-yt" href="${YT}" target="_blank" rel="noopener">
+            <svg viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#262624"/><path d="M11 5.5v9l8-4.5-8-4.5Z" fill="#2ee35b"/></svg>
+            Watch on YouTube
+          </a>
+          <a class="btn btn-ghost" href="#screen">Test my screen FPS</a>
+        </div>
+        <dl class="stats">
+          <div><dt>Subscribers</dt><dd>${STATS.subs}</dd></div>
+          <div><dt>Videos</dt><dd>${STATS.videos}</dd></div>
+          <div><dt>Top video</dt><dd>${STATS.top}</dd></div>
+          <div><dt>Guides</dt><dd>${GUIDES.length}</dd></div>
+        </dl>
+      </div>
 
-<section class="wrap sec reveal" id="games" aria-labelledby="games-title">
-<header class="sec-head"><div><h2 id="games-title">Games I cover</h2><p>One page per game: how to play, settings and the latest updates.</p></div><a class="more" href="/guides/fps-basics.html">FPS basics for every game</a></header>
-<div class="gcards">${HUB.map(gcard).join('')}</div>
-</section>
+      <figure class="feed">
+        <div class="feed-frame">
+          <canvas id="scene" aria-hidden="true"></canvas>
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <span class="rec"><i class="dot"></i> REC</span>
+          <span class="feed-tag">FEED 01 · ZIBNO</span>
+          <span class="tc">00:00:00:00</span>
+        </div>
+        <figcaption class="game-chips">
+${[['Valorant Mobile', 'valorant-mobile', '/hero/card_valorant.jpg'], ['Delta Force', 'delta-force', '/hero/card_deltaforce.jpg'], ['Apex Mobile', 'apex-legends-mobile', '/hero/card_apex.jpg']].map(([g, slug, img]) => `          <a class="chip" href="/guides/${slug}.html" style="--img:url(${img})"><span>${g}</span></a>`).join('\n')}
+        </figcaption>
+      </figure>
+    </div>
 
-<section class="wrap sec reveal" aria-labelledby="track-title">
-<header class="sec-head"><div><h2 id="track-title">Release tracker</h2><p>When the most anticipated games launch worldwide. Official dates only.</p></div><a class="more" href="/release-tracker.html">Full tracker</a></header>
-<div class="tracker"><table><thead><tr><th>Game</th><th>China</th><th>Worldwide</th></tr></thead><tbody>${TRACKER.map((t) => `<tr><th scope="row">${esc(t.game)}</th><td>${esc(t.china || '—')}</td><td>${t.global ? esc(t.global) : '<span class="na">Not announced</span>'}</td></tr>`).join('')}</tbody></table></div>
-</section>
+    <div class="ticker" aria-hidden="true"><div class="ticker-track">${ticker}${ticker}</div></div>
+  </section>
 
-<section class="wrap sec reveal" aria-labelledby="patch-title">
-<header class="sec-head"><div><h2 id="patch-title">Patch notes</h2><p>Each update in a few lines, with a link to the source.</p></div><a class="more" href="/patch-notes.html">All patch notes</a></header>
-<div class="patches">${PATCHES.slice(0, 2).map((p) => patchItem(p)).join('')}</div>
-</section>
+  <!-- second layer: the screen FPS test on the left, the newest video on the right -->
+  <section class="block now" aria-label="Screen FPS test and newest video">
+    <div class="now-grid">
+      <div class="hzpanel" id="screen" data-hz>
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <div class="hzhead"><span class="rec"><i class="dot"></i> TEST</span><span class="feed-tag">FREE TOOL · ON YOUR DEVICE</span></div>
+        <h2>Test your screen FPS</h2>
+        <p class="hzlede">Hold your phone still and tap the button. In 3 seconds you see how many frames your screen really shows, and which FPS setting to pick.</p>
+        <div class="hzbody">
+          <div class="hzring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" data-hz-arc pathLength="100"/></svg><div><b data-hz-val>—</b><span>Hz</span></div></div>
+          <div class="hzside">
+            <button class="btn btn-yt hzgo" type="button" data-hz-run><span>Test my screen</span></button>
+            <div class="hzstats" aria-live="polite"><span><em>Frame time</em><b data-hz-ft>—</b></span><span><em>Stability</em><b data-hz-st>—</b></span><span><em>Best FPS</em><b data-hz-best>—</b></span></div>
+          </div>
+        </div>
+        <div class="hztiers" aria-hidden="true">${[30, 60, 90, 120, 144].map((t) => `<span data-tier="${t}">${t}</span>`).join('')}</div>
+        <div class="hztrack" aria-hidden="true"><i data-hz-ball></i></div>
+        <p class="hzmsg" data-hz-msg>The dot moves once per frame: the higher your Hz, the smoother it glides. Nothing is uploaded.</p>
+      </div>
+      <div class="decoder" data-decoder>
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <div class="hzhead"><span class="rec"><i class="dot"></i> DECODE</span><span class="feed-tag">${GLOSSARY.length} SETTINGS</span></div>
+        <h2>What does this setting do?</h2>
+        <p class="hzlede">Type any option from a shooter's settings menu and get it explained in plain English, with a link to the full guide.</p>
+        <label class="dfind"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z" fill="currentColor"/></svg><span class="sr-only">Search a setting</span><input type="search" placeholder="gyroscope, ADS, smart fire, peek…" autocomplete="off" spellcheck="false" data-decoder-q></label>
+        <div class="dchips">${['Gyroscope', 'ADS sensitivity', 'Smart fire', 'Aim assist', 'Frame rate'].map((t) => `<button type="button" data-decoder-t="${t}">${t}</button>`).join('')}</div>
+        <ul class="dres" data-decoder-r aria-live="polite"></ul>
+        <a class="sec-link" href="/guides/settings-glossary.html">Open the full glossary →</a>
+      </div>
+    </div>
+  </section>
 
-<section class="wrap sec reveal" id="watch" aria-labelledby="watch-title">
-<header class="sec-head"><div><h2 id="watch-title">Watch by game</h2><p>Pick a game to see every video I've made on it, straight on YouTube. Or search the whole channel.</p></div>${ext(`${YT}/videos`, `<span class="more">All ${STATS.videos} videos</span>`)}</header>
-<form class="ytsearch" action="${YT}/search" method="get" target="_blank" role="search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z" fill="currentColor"/></svg><input name="query" type="search" placeholder="Search my channel: gyro, sensitivity, download…" aria-label="Search the Zibno YouTube channel" required><button class="btn green" type="submit">Search YouTube</button></form>
-<div class="wcards">${WATCH.map(([g, img, q, line]) => `<a class="wcard" href="${ytSearch(q)}" target="_blank" rel="noopener" style="--img:url(${img})"><span class="wtop"><i class="yt" aria-hidden="true"></i>YouTube</span><b>${esc(g)}</b><span>${esc(line)}</span><em>Watch videos →</em></a>`).join('')}</div>
-</section>
+  <!-- every frame counts: the same flick drawn at 30, 60, 90 and 120 FPS -->
+  <section id="frames" class="block frames" aria-labelledby="frames-title">
+    <div class="frames-head">
+      <p class="kicker">CHAPTER 00 &nbsp;/&nbsp; WHY FPS MATTERS</p>
+      <h2 class="story-title" id="frames-title"><span>Every frame</span> <span class="hl">counts.</span></h2>
+      <p class="story-sub">The same target moving at four frame rates. More frames means you see the enemy sooner and your aim follows smoother. Lanes above your screen's Hz look the same, because your screen cannot show the extra frames.</p>
+    </div>
+    <div class="lanes">${[30, 60, 90, 120].map((f) => `<div class="lane"><span class="lane-fps"><b>${f}</b> FPS</span><canvas data-fps="${f}" aria-hidden="true"></canvas><span class="lane-ms">${(1000 / f).toFixed(1)} ms per frame</span></div>`).join('')}</div>
+    <p class="frames-cta"><a class="btn btn-yt" href="#screen">Test what your screen can show</a><a class="btn btn-ghost" href="/guides/mobile-shooter-lag-fps-overheating-fix.html">Fix lag and FPS drops</a></p>
+  </section>
 
+  <nav class="rail" aria-label="Sections">
+    <a href="#frames"><b>FPS</b><i>00</i></a>
+    <a href="#guides"><b>Guides</b><i>01</i></a>
+    <a href="#updates"><b>Updates</b><i>02</i></a>
+    <a href="#games"><b>Games</b><i>03</i></a>
+    <a href="#watch"><b>Videos</b><i>04</i></a>
+    <a href="#contact"><b>Contact</b><i>05</i></a>
+    <a href="#about"><b>About</b><i>06</i></a>
+  </nav>
 
-<section class="wrap sec reveal" aria-labelledby="latest-title">
-<header class="sec-head"><div><h2 id="latest-title">Latest guides</h2><p>Fresh settings, downloads and news.</p></div><a class="more" href="/guides/">All ${GUIDES.length}</a></header>
-<div class="grid">${SORTED.slice(0, 4).map(card).join('')}</div>
-</section>
+  <section id="guides" class="block">
+    <header class="sec-head">
+      <span class="idx">01 /</span>
+      <h2>Guides</h2>
+      <a class="sec-link" href="/guides/">All ${GUIDES.length} guides →</a>
+    </header>
+    <p class="lede">One page per game: how to play, every setting explained and the latest updates. Then the newest guides.</p>
+    <div class="hubs">${CATEGORIES.map(hubc).join('')}</div>
+    <div class="glist-home">${SORTED.slice(0, 6).map(gc).join('')}</div>
+  </section>
 
+  <section id="updates" class="block">
+    <header class="sec-head">
+      <span class="idx">02 /</span>
+      <h2>Release dates &amp; patches</h2>
+      <a class="sec-link" href="/release-tracker.html">Full tracker →</a>
+    </header>
+    <p class="lede">When the most anticipated games launch worldwide, and what each update changed. Official sources only.</p>
+    <div class="upd">
+      <div class="tracker"><table><thead><tr><th>Game</th><th>China</th><th>Worldwide</th></tr></thead><tbody>${TRACKER.map((t) => `<tr><th scope="row">${esc(t.game)}</th><td>${esc(t.china || '—')}</td><td>${t.global ? esc(t.global) : '<span class="na">Not announced</span>'}</td></tr>`).join('')}</tbody></table></div>
+      <div class="patches">${PATCHES.slice(0, 2).map((p) => `<a class="patch" href="/patch-notes.html#${slugify(`${p.game} ${p.date}`)}"><span class="tag">${esc(p.game)} · ${longDate(p.date)}</span><b>${esc(p.title)}</b><span>${esc(plain(p.items[0]))}</span><em>${p.official ? 'Official patch notes' : 'Reported, not yet official'} →</em></a>`).join('')}<a class="sec-link" href="/patch-notes.html">All patch notes →</a></div>
+    </div>
+  </section>
 
-<section class="wrap sec reveal" id="play" aria-labelledby="play-title">
-<header class="sec-head"><div><h2 id="play-title">Free games</h2><p>Made by me. They run in your browser, no download.</p></div></header>
-<div class="play">
-<a class="pgame" href="/play/orbit-hop/index.html" target="_blank" rel="noopener"><img src="/play/orbit-hop/poster.jpg" alt="Orbit Hop gameplay" loading="lazy" width="320" height="420"><div><span class="tag">One tap</span><b>Orbit Hop</b><p>Tap to jump from planet to planet. Gravity bends your flight, so time it right, grab the stars and unlock five astronaut skins.</p><span class="go">Play now →</span></div></a>
-<a class="pgame" href="/play/voltlane/index.html" target="_blank" rel="noopener"><img src="/play/voltlane/poster.jpg" alt="Voltlane gameplay" loading="lazy" width="320" height="420"><div><span class="tag">60-second score attack</span><b>Voltlane</b><p>Fly 16 jets armed with guns, rockets and sabers, smash through walls and chain cores up to x8.</p><span class="go">Play now →</span></div></a>
-</div>
-</section>
+  <section id="games" class="block games">
+    <header class="sec-head">
+      <span class="idx">03 /</span>
+      <h2>My games</h2>
+    </header>
+    <p class="lede">Small games I build myself, in code, from scratch. Play them right here, free, no download.</p>
+    <div class="games-grid">
+      <article class="game">
+        <a class="phone" href="/play/orbit-hop/index.html" target="_blank" rel="noopener" aria-label="Play Orbit Hop in a new tab">
+          <span class="phone-screen">
+            <video src="/play/orbit-hop/trailer.mp4" poster="/play/orbit-hop/poster.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+            <span class="phone-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg></span>
+          </span>
+        </a>
+        <div class="game-info">
+          <span class="tag">PLAYABLE NOW</span>
+          <h3>Orbit Hop</h3>
+          <p>Tap to jump from planet to planet. Gravity bends your flight, so time it right, grab the stars and unlock five astronaut skins.</p>
+          <ul class="chips"><li>ONE TAP</li><li>ENDLESS</li><li>5 SKINS</li></ul>
+          <a class="btn btn-yt play-btn" href="/play/orbit-hop/index.html" target="_blank" rel="noopener">Play Orbit Hop</a>
+        </div>
+      </article>
+      <article class="game">
+        <a class="phone" href="/play/voltlane/index.html" target="_blank" rel="noopener" aria-label="Play Voltlane in a new tab">
+          <span class="phone-screen" style="background-image: url(/play/voltlane/poster.jpg)">
+            <video src="/play/voltlane/trailer.mp4" poster="/play/voltlane/poster.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+            <span class="phone-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg></span>
+          </span>
+        </a>
+        <div class="game-info">
+          <span class="tag">PLAYABLE NOW</span>
+          <h3>Voltlane</h3>
+          <p>A 60-second neon score attack. Fly 16 jets armed with guns, rockets and sabers, smash through walls, chain cores up to x8 and climb the daily ladder.</p>
+          <ul class="chips"><li>60 SECONDS</li><li>16 JETS</li><li>3 WEAPONS</li></ul>
+          <a class="btn btn-yt play-btn" href="/play/voltlane/index.html" target="_blank" rel="noopener">Play Voltlane</a>
+        </div>
+      </article>
+    </div>
+  </section>
 
-<section class="wrap sec reveal" aria-labelledby="about-title">
-<div class="about-strip">
-<span class="avatar" style="width:84px;height:84px;font-size:34px" aria-hidden="true">Z</span>
-<div><h2 id="about-title">Hi, I'm Zibno</h2><p>I cover new FPS and fighting games, the ones with the most hype, as soon as they launch, often before they reach the rest of the world. Every guide is checked on my own phone, with sources linked.</p>
-<p class="stats"><span><b>${STATS.subs}</b>subscribers</span><span><b>${STATS.videos}</b>videos</span><span><b>${STATS.top}</b>top video</span></p></div>
-<a class="btn" href="${YT}?sub_confirmation=1" target="_blank" rel="noopener">Subscribe</a>
-</div>
-</section>`, { path: '/', cls: 'home', fullTitle: 'Zibno: new FPS and fighting games, covered first', ld: [
-    { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Zibno', url: abs('/'), publisher: { ...AUTHOR, sameAs: SOCIAL.map((s) => s[2]) } }] }));
+  <section id="watch" class="block watch">
+    <header class="sec-head">
+      <span class="idx">04 /</span>
+      <h2>Find a video</h2>
+      <a class="sec-link" href="${YT}/videos" target="_blank" rel="noopener">All ${STATS.videos} videos →</a>
+    </header>
+    <p class="lede">Search my channel on YouTube, or jump to one game.</p>
+    <form class="ytsearch" action="${YT}/search" method="get" target="_blank" role="search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z" fill="currentColor"/></svg><input name="query" type="search" placeholder="gyro, sensitivity, download…" aria-label="Search the Zibno YouTube channel" required><button class="btn btn-yt" type="submit">Search YouTube</button></form>
+    <div class="ychips">${WATCH.map(([g, , q]) => `<a href="${ytSearch(q)}" target="_blank" rel="noopener">${esc(g)}</a>`).join('')}</div>
+  </section>
+
+  <section id="contact" class="block contact">
+    <header class="sec-head">
+      <span class="idx">05 /</span>
+      <h2>Let's talk</h2>
+    </header>
+    <p class="lede">Brand deals, sponsored videos, early-access coverage and collabs. Message me on any of these.</p>
+    <div class="links">
+${contact.map(([k, n, h, u]) => `      <a href="${u}"${blank(u)}><small>${k}</small><b>${esc(n)}</b><span>${esc(h)}</span></a>`).join('\n')}
+    </div>
+  </section>
+
+  <section id="about" class="block about">
+    <header class="sec-head">
+      <span class="idx">06 /</span>
+      <h2>About Zibno</h2>
+    </header>
+    <div class="about-grid">
+      <div class="about-text">
+        <p>I'm Zibno, a gaming creator covering the newest FPS and fighting games with the most hype: Valorant Mobile, Delta Force, Apex Legends Mobile, High Energy Heroes and whatever drops next.</p>
+        <p>I get into new games early. I show you how to download and play them, explain every setting in plain English and keep track of release dates and patches, so you can play properly from day one.</p>
+        <p>Around that I make settings guides, gyro and handcam tips, and quick Shorts. Game, learn, improve, together. <a href="/about.html">More about me and how I make guides</a>.</p>
+      </div>
+      <ul class="facts">
+        <li><b>Covered first</b><span>How to play new shooters the day they drop, with official downloads only.</span></li>
+        <li><b>Settings explained</b><span>Every menu in plain English, screen by screen.</span></li>
+        <li><b>Played on my phone</b><span>Nothing I haven't checked myself, sources listed.</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="foot"><a href="/guides/">Guides</a><a href="/release-tracker.html">Release tracker</a><a href="/patch-notes.html">Patch notes</a><a href="/guides/settings-glossary.html">Settings glossary</a><a href="/contact.html">Contact</a><a href="/about.html">About</a><a href="/privacy.html">Privacy policy</a><a href="/terms.html">Terms</a><span>© ${YEAR} Zibno</span><p class="legal">Zibno is an independent creator and is not affiliated with or endorsed by Riot Games, Tencent, TiMi, Electronic Arts or Respawn. Game names and images belong to their owners. Some links on this site are affiliate links; I may earn a commission at no cost to you.</p></footer>
+<canvas id="knife" aria-hidden="true"></canvas>
+<script type="module" src="/src/home.js"></script>
+</body>
+</html>
+`);
 }
 
 // ---------------------------------------------------------------- release tracker
