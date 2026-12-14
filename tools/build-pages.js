@@ -330,13 +330,25 @@ ${block(['src', h.src])}
   writeFileSync('index.html', page('Zibno: new FPS and fighting games, covered first', 'Zibno covers the newest, most anticipated FPS and fighting games: how to play, settings explained, release dates and patch notes for Valorant Mobile, Delta Force, High Energy Heroes and Ace Force 2.', `
 <section class="hero">
 <div class="wrap">
-<p class="eyebrow"><b>${HUB.length}</b>games covered right now</p>
+<p class="eyebrow"><b>On air</b>${HUB.length} games covered right now</p>
 <h1>New FPS and fighting games, <em>covered first.</em></h1>
 <p class="hero-dek">I cover the newest FPS and fighting games with the most hype, not every release. How to play, the best settings, release dates and patch notes, for each game I cover.</p>
 ${finder('hq', 'Search a game, setting or guide…', true)}
 <div class="chips">${HUB.map((h) => `<a class="chip" href="/guides/${h.slug}.html">${esc(h.game)}</a>`).join('')}<a class="chip" href="/release-tracker.html">Release tracker</a></div>
 </div>
 </section>
+
+${(() => {
+  // the live ticker: newest video, patches, release dates and guides, looped twice for a seamless scroll
+  const items = [
+    [`https://www.youtube.com/watch?v=${nid}`, 'New video', ntitle],
+    ...PATCHES.slice(0, 3).map((p) => [`/patch-notes.html#${slugify(`${p.game} ${p.date}`)}`, p.game, p.title]),
+    ...TRACKER.map((t) => { const h = hubOf(t.game.replace(/ \(mobile\)$/, '')); return [h ? `/guides/${h.slug}.html` : '/release-tracker.html', t.game, t.global ? `Worldwide: ${t.global}` : 'Worldwide date not announced']; }),
+    ...SORTED.slice(0, 4).map((g) => [`/guides/${g.slug}.html`, 'Guide', g.title]),
+  ];
+  const run = (hide) => items.map(([u, k, t]) => `<a href="${u}"${u.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}${hide ? ' tabindex="-1"' : ''}><b>${esc(k)}</b>${esc(t)}</a>`).join('');
+  return `<div class="ticker" role="region" aria-label="Latest news"><span class="live">Live</span><div class="tk"><div class="tk-in">${run(false)}<span aria-hidden="true" style="display:contents">${run(true)}</span></div></div></div>`;
+})()}
 
 <section class="wrap sec tight reveal" aria-labelledby="new-title">
 <article class="newvid"><a class="vthumb" href="https://www.youtube.com/watch?v=${nid}" target="_blank" rel="noopener"><img src="/videos/${nid}.jpg" alt="" width="640" height="360" fetchpriority="high"><i class="yt" aria-hidden="true"></i></a>

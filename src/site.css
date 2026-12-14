@@ -1,23 +1,33 @@
-/* Zibno 2027: one calm stylesheet for every page.
-   Soft greys, Inter, one accent (the Z green), light + dark mode, motion only where it helps. */
-@import '@fontsource-variable/inter';
+/* Zibno "Broadcast": one stylesheet for every page.
+   An esports broadcast look: near-black stage, cut corners, heavy condensed headlines (Anton),
+   mono HUD labels (JetBrains Mono), Archivo for reading, the Z green as the signal colour and a red LIVE tag. */
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource/anton/latin.css';
+@import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource/jetbrains-mono/700.css';
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f5f5f3, #0f0f12);
-  --bg2: light-dark(#ececE8, #141418);
-  --card: light-dark(#ffffff, #18181c);
-  --ink: light-dark(#18181b, #ededf0);
-  --soft: light-dark(#6b6b73, #9a9aa3);
-  --line: light-dark(#e3e3de, #26262c);
-  --accent: light-dark(#0a8f63, #00f0a7);
-  --accent-bg: light-dark(#e3f7ef, #10291f);
-  --btn: light-dark(#18181b, #ededf0);
-  --btn-ink: light-dark(#ffffff, #0f0f12);
-  --shadow: 0 1px 2px light-dark(#0000000d, #00000066), 0 8px 24px light-dark(#0000000a, #0000004d);
-  --r: 18px;
-  --w: 1180px;
-  --font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --bg: light-dark(#eceeea, #070909);
+  --bg2: light-dark(#e1e4df, #0d1111);
+  --card: light-dark(#f8f9f6, #101515);
+  --ink: light-dark(#0a0d0c, #f1f4f2);
+  --soft: light-dark(#5b6461, #8b9894);
+  --line: light-dark(#cdd2cc, #1d2726);
+  --accent: light-dark(#008a5e, #00f0a7);
+  --accent-bg: light-dark(#d3efe3, #072a1f);
+  --live: #ff2e4d;
+  --btn: light-dark(#0a0d0c, #f1f4f2);
+  --btn-ink: light-dark(#f8f9f6, #070909);
+  --shadow: 0 18px 40px light-dark(#0000001a, #00000099);
+  --r: 0px;
+  --cut: 14px;
+  --w: 1200px;
+  --font: 'Archivo Variable', Archivo, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: Anton, Impact, 'Arial Narrow', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  /* one cut corner (top right) and one bottom left: the shape of every panel */
+  --chamfer: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
@@ -443,3 +453,146 @@ dialog.search .results { position: static; }
   .tracker.big td:last-child { min-width: 0; }
 }
 @media (max-width: 600px) { .sec-head { flex-wrap: wrap; align-items: start; } }
+
+/* ================================================================ BROADCAST THEME
+   Everything below reshapes the components above into the broadcast look. */
+body { background:
+  linear-gradient(light-dark(#0000000a, #ffffff07) 1px, transparent 1px) 0 0 / 100% 48px,
+  linear-gradient(90deg, light-dark(#0000000a, #ffffff07) 1px, transparent 1px) 0 0 / 48px 100%,
+  var(--bg); background-attachment: fixed; font-size: 16.5px; font-variation-settings: 'wdth' 100; }
+h1, h2 { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: .005em; line-height: .98; }
+h3 { font-weight: 750; letter-spacing: -0.01em; }
+:focus-visible { border-radius: 0; }
+::selection { background: var(--accent); color: #04140e; }
+
+/* header: a solid broadcast bar with a green signal line */
+.top { background: color-mix(in srgb, var(--bg) 92%, transparent); border-bottom: 1px solid var(--line); }
+.top::after { content: ''; position: absolute; left: 0; bottom: -1px; height: 2px; width: 120px; background: var(--accent); }
+.top-in { height: 62px; }
+.logo { font-family: var(--display); font-weight: 400; font-size: 24px; text-transform: uppercase; letter-spacing: .02em; }
+.nav a { border-radius: 0; font-family: var(--mono); font-size: 12.5px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; padding: 8px 12px; position: relative; }
+.nav a:hover, .nav a[aria-current] { background: none; color: var(--ink); }
+.nav a[aria-current]::after, .nav a:hover::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; background: var(--accent); }
+.search-btn, .icon-btn { border-radius: 0; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
+.search-btn { font-family: var(--mono); font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; }
+.search-btn kbd, .finder-box kbd { border-radius: 0; font-family: var(--mono); }
+
+/* buttons, chips, tags */
+.btn { border-radius: 0; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); font-family: var(--mono); font-size: 13.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; min-height: 48px; padding: 0 24px; }
+.btn.green { color: #04140e; }
+.btn.green:hover { background: color-mix(in srgb, var(--accent) 85%, #fff); }
+.btn.ghost { box-shadow: inset 0 0 0 1px var(--line); border: 0; }
+.btn.ghost:hover { box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+.chip { border-radius: 0; font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; height: 34px; }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.tag, .status, .results .k, .pfrom, .crumb, .meta, .toc b, .checked, .hznote, .hzstats em, .stats, .foot h3, .card em, .gcover > span:last-child { font-family: var(--mono); text-transform: uppercase; letter-spacing: .07em; }
+.tag { font-size: 11.5px; font-weight: 700; }
+.status { border-radius: 0; height: 24px; font-size: 11px; }
+.status::before { border-radius: 0; }
+
+/* hero: left aligned, huge type, a giant outlined ZIBNO behind it */
+.hero { text-align: left; padding: clamp(56px, 9vw, 120px) 0 clamp(20px, 3vw, 36px); overflow: hidden; }
+.hero::before { inset: 0; filter: none; animation: none; background: radial-gradient(50% 70% at 85% 30%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%); }
+.hero::after { content: 'ZIBNO'; position: absolute; right: -2vw; top: 50%; z-index: -1; transform: translateY(-50%); font: 400 clamp(160px, 26vw, 380px)/.8 var(--display); color: transparent; -webkit-text-stroke: 1.5px light-dark(#0000001a, #ffffff12); pointer-events: none; }
+.eyebrow { border-radius: 0; background: none; border: 0; padding: 0; gap: 10px; font-family: var(--mono); font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; }
+.eyebrow b { border-radius: 0; background: var(--live); color: #fff; padding: 4px 10px 4px 22px; position: relative; font-size: 12px; }
+.eyebrow b::before { content: ''; position: absolute; left: 9px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #fff; animation: blink 1.2s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.hero h1 { font-size: clamp(48px, 7.2vw, 104px); max-width: 15ch; margin: 0; letter-spacing: 0; }
+.hero h1 em { display: inline-block; color: #04140e; background: var(--accent); padding: 0 .14em; margin-top: .08em; transform: skewX(-8deg); white-space: nowrap; }
+.hero-dek { margin: 24px 0 0; max-width: 540px; }
+.finder { margin: 30px 0 0; }
+.finder-box { border-radius: 0; height: 60px; clip-path: var(--chamfer); box-shadow: none; }
+.finder-box:focus-within { box-shadow: inset 0 0 0 1px var(--accent); }
+.hero .chips { justify-content: flex-start; }
+.results, .results a, .results .k { border-radius: 0; }
+.results a[aria-selected='true'], .results a:hover { box-shadow: inset 3px 0 0 var(--accent); }
+
+/* live ticker under the hero */
+.ticker { display: flex; align-items: stretch; height: 46px; border-block: 1px solid var(--line); background: var(--card); overflow: hidden; font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+.ticker .live { flex: none; display: grid; place-items: center; padding: 0 18px; background: var(--live); color: #fff; font-weight: 700; letter-spacing: .1em; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); padding-right: 26px; }
+.tk { flex: 1; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.tk-in { display: flex; width: max-content; height: 100%; animation: tick 60s linear infinite; }
+.ticker:hover .tk-in { animation-play-state: paused; }
+.tk a { display: inline-flex; align-items: center; gap: 10px; padding: 0 28px; white-space: nowrap; color: var(--ink); }
+.tk a b { color: var(--accent); font-weight: 700; }
+.tk a:hover { color: var(--accent); }
+.tk a::after { content: '///'; margin-left: 28px; color: var(--line); }
+@keyframes tick { to { transform: translateX(-50%); } }
+
+/* sections: numbered like broadcast segments */
+main { counter-reset: seg; }
+.sec-head { border-top: 1px solid var(--line); padding-top: 18px; position: relative; margin-bottom: 26px; }
+.sec-head::before { counter-increment: seg; content: 'SEG ' counter(seg, decimal-leading-zero); position: absolute; top: -1px; left: 0; padding: 4px 10px; background: var(--accent); color: #04140e; font: 700 11px/1 var(--mono); letter-spacing: .1em; transform: translateY(-100%); }
+.sec-head h2 { font-size: clamp(34px, 4.6vw, 56px); }
+.more { font-family: var(--mono); font-size: 12.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--accent); }
+.more:hover { color: var(--ink); }
+
+/* every panel gets the cut-corner shape and square edges */
+.card, .gcard, .wcard, .gtile, .newvid, .hztool, .patch, .tracker, .pgame, .about-strip, .tool, .gitem, .author, .watchbar, .ytsearch, .toc-m, .gfig, .tip, .prose dl, .faq details { border-radius: 0; clip-path: var(--chamfer); }
+.newvid .vthumb, .pgame img, .gimg img, .hzout, .hzstats span, .hztiers span, .steps a, .steps b, .watch, .gfig figcaption, .avatar, .about-strip img { border-radius: 0; }
+.card, .gcard, .patch, .pgame, .tool, .watchbar { transition: transform .2s, box-shadow .2s; }
+.card:hover, .gcard:hover, .patch:hover, .pgame:hover, .tool:hover, .watchbar:hover { transform: translateY(-3px); box-shadow: inset 3px 0 0 var(--accent); border-color: var(--line); }
+.card b, .pgame b { font-weight: 750; }
+.card-body { padding: 16px 18px 20px; }
+.card figure { position: relative; }
+.card figure::before { content: ''; position: absolute; inset: 0; z-index: 1; background: repeating-linear-gradient(0deg, #00000014 0 1px, transparent 1px 3px); pointer-events: none; }
+
+/* newest video: a "now playing" panel */
+.newvid { padding: 0; gap: 0; background: var(--card); }
+.newvid > div { padding: 28px 32px; }
+.newvid h2 { font-size: clamp(30px, 3.6vw, 48px); margin-top: 12px; }
+.newvid .tag { display: inline-block; padding: 4px 10px; background: var(--live); color: #fff; }
+.yt { border-radius: 0; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+@media (max-width: 820px) { .newvid > div { padding: 18px 18px 22px; } }
+
+/* game hub cards + watch cards: names in display type */
+.gcover b, .wcard b, .gtile b { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 28px; letter-spacing: .01em; line-height: 1; }
+.glinks a { border-radius: 0; font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; }
+.wcard { min-height: 300px; }
+.wcard .wtop { border-radius: 0; font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
+.wcard em { font-family: var(--mono); text-transform: uppercase; letter-spacing: .07em; font-size: 12.5px; }
+.wcard::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .3s; }
+.wcard:hover::after { transform: scaleX(1); }
+.ytsearch { border-radius: 0; padding-left: 18px; }
+.ytsearch:focus-within { box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* screen test: a broadcast scoreboard */
+.hztool { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 55%), var(--card); }
+.hztool h2 { font-size: clamp(32px, 4vw, 50px); }
+.hzring .fg { stroke-linecap: butt; }
+.hzring b { font-family: var(--display); font-weight: 400; font-size: 76px; letter-spacing: 0; }
+.hzstats b { font-family: var(--mono); font-size: 16px; }
+.hztiers span { font-family: var(--mono); }
+.hztrack { border-radius: 0; height: 10px; }
+.hztrack i { border-radius: 0; width: 10px; height: 10px; }
+
+/* tracker + patches */
+.tracker thead th { font-family: var(--mono); background: var(--bg2); }
+.tracker tbody th { font-weight: 750; }
+.patch time { font-family: var(--mono); }
+.patch h3 { font-size: 21px; }
+
+/* about strip + footer */
+.about-strip h2 { font-size: 36px; }
+.stats b { font-family: var(--display); font-weight: 400; font-size: 28px; color: var(--accent); letter-spacing: .01em; }
+.avatar { font-family: var(--display); font-weight: 400; background: var(--accent); color: #04140e; }
+.foot { position: relative; overflow: hidden; border-top: 1px solid var(--line); }
+.foot::after { content: 'ZIBNO'; display: block; margin-top: 30px; text-align: center; font: 400 clamp(90px, 21vw, 300px)/.78 var(--display); color: transparent; -webkit-text-stroke: 1.5px light-dark(#0000001f, #ffffff14); pointer-events: none; }
+.foot h3 { font-size: 11.5px; color: var(--accent); }
+
+/* page heads + guides */
+.phead h1 { font-size: clamp(40px, 6vw, 76px); }
+.ghead h1 { font-size: clamp(34px, 4.6vw, 60px); letter-spacing: .005em; }
+.crumb { font-size: 12px; }
+.meta { font-size: 12px; }
+.prose h2 { font-size: clamp(28px, 3vw, 36px); scroll-margin-top: 90px; }
+.prose h2::before { content: ''; display: block; width: 40px; height: 3px; margin-bottom: 14px; background: var(--accent); }
+.tip { border-left: 3px solid var(--accent); }
+.toc { font-family: var(--mono); font-size: 12.5px; }
+.toc a { text-transform: uppercase; letter-spacing: .03em; }
+.watch { font-family: var(--mono); text-transform: uppercase; font-size: 12.5px; letter-spacing: .06em; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+.watch i { border-radius: 0; }
+.faq summary h3 { font-weight: 700; }
+.progress { height: 3px; }
+@media (max-width: 900px) { .nav a { font-size: 15px; } .nav a[aria-current]::after, .nav a:hover::after { left: 14px; right: auto; width: 30px; } }
