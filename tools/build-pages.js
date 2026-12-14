@@ -7,7 +7,8 @@ import { GUIDES } from '../content/guides.js';
 import { ARCHIVED_GUIDES } from '../content/archived-guides.js';
 import { GAMES as VIDEO_GAMES, VIDEOS } from '../src/videos.js';
 import { HUB, TRACKER, PATCHES, LATEST, CHECKED } from '../content/hub.js';
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const SITE_URL = (process.env.SITE_URL || '').replace(/\/$/, '');
 const EMAIL = process.env.CONTACT_EMAIL || ''; // shown on the privacy, about, contact and terms pages when set
@@ -137,7 +138,11 @@ ${script}</body>
 const AUTHOR = { '@type': 'Person', name: 'Zibno', url: YT };
 // guides written from the web may have no video of mine: they use game art instead (g.image)
 // every guide has its own generated cover in public/covers/g/<slug>.jpg; older art is the fallback
-const cover = (g) => (existsSync(new URL(`../public/covers/g/${g.slug}.jpg`, import.meta.url)) ? `/covers/g/${g.slug}.jpg` : null);
+// ?v=<content hash> so a replaced cover shows at once instead of the browser's 10-minute cached copy
+const cover = (g) => {
+  const f = new URL(`../public/covers/g/${g.slug}.jpg`, import.meta.url);
+  return existsSync(f) ? `/covers/g/${g.slug}.jpg?v=${createHash('md5').update(readFileSync(f)).digest('hex').slice(0, 8)}` : null;
+};
 const thumb = (g) => cover(g) || (g.video ? `/videos/${g.video}.jpg` : g.image);
 const kick = (g) => (g.news ? 'News' : esc(g.game));
 // reading time from the guide's own text, about 220 words a minute
