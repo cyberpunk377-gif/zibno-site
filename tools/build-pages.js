@@ -50,6 +50,8 @@ const CATEGORIES = [
     intro: 'Valorant Mobile launched first in China, with menus only in Chinese. These guides cover how to download and log in to the China version from outside China, every settings screen translated into English, how the mobile game differs from PC, and where the global release stands.' },
   { slug: 'delta-force', game: 'Delta Force', image: '/hero/card_deltaforce.jpg',
     intro: 'Delta Force runs on PC, console and mobile with shared progression. These guides cover the mobile settings in English, phone requirements, cross-progression and controller support, and what each new season and event adds.' },
+  { slug: 'apex-legends-mobile', game: 'Apex Legends Mobile', image: '/hero/card_apex.jpg',
+    intro: 'EA shut Apex Legends Mobile down on 1 May 2023. The fan project ReApex brought it back on Android in 2026, on its own servers. These guides cover how to download and play it safely.' },
   { slug: 'fps-basics', game: 'FPS basics', image: '/covers/gyroscope.jpg',
     intro: 'Skills that work in every mobile shooter, whatever you play: gyroscope aiming, finger and claw layouts, sensitivity, and fixing lag, FPS drops and overheating.' },
 ];
@@ -365,10 +367,16 @@ ${finder('hq', 'Search a game, setting or guide…', true)}
 
 <section class="wrap sec reveal" id="screen" aria-labelledby="hz-title">
 <div class="hztool" data-hz>
-<div><span class="tag">Free tool · runs on your device</span><h2 id="hz-title">How many FPS can your screen actually show?</h2>
-<p>A game can say 90 or 120 FPS, but you only see as many frames as your screen refreshes. Tap the button and keep the page still for two seconds: this measures the refresh rate your browser is running at right now.</p>
-<button class="btn green" type="button" data-hz-run>Test my screen</button></div>
-<div class="hzout" aria-live="polite"><b data-hz-val>—</b><span data-hz-unit>Hz</span><p data-hz-msg>Your result shows here. Nothing is uploaded.</p></div>
+<div class="hzinfo"><span class="tag">Free tool · runs on your device</span><h2 id="hz-title">How many FPS can your screen actually show?</h2>
+<p>A game can say 90 or 120 FPS, but you only see as many frames as your screen refreshes. Hold your phone still and tap the button: in three seconds you get your real refresh rate, how stable it is, and which FPS setting to pick.</p>
+<button class="btn green hzgo" type="button" data-hz-run><span>Test my screen</span></button>
+<div class="hztrack" aria-hidden="true"><i data-hz-ball></i></div>
+<p class="hznote">The dot above moves once per frame. The higher your Hz, the smoother it glides. Nothing is uploaded.</p></div>
+<div class="hzout" aria-live="polite">
+<div class="hzring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" data-hz-arc pathLength="100"/></svg><div><b data-hz-val>—</b><span>Hz</span></div></div>
+<div class="hzstats"><span><em>Frame time</em><b data-hz-ft>—</b></span><span><em>Stability</em><b data-hz-st>—</b></span><span><em>Best FPS setting</em><b data-hz-best>—</b></span></div>
+<div class="hztiers" aria-hidden="true">${[30, 60, 90, 120, 144].map((t) => `<span data-tier="${t}">${t}</span>`).join('')}</div>
+<p class="hzmsg" data-hz-msg>Tap the button to start.</p></div>
 </div>
 </section>
 
